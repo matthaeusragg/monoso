@@ -5,7 +5,7 @@ import 'react-native-reanimated';
 
 
 export const unstable_settings = {
-  anchor: '(tabs)',
+  anchor: 'analysis',
 };
 
 export default function RootLayout() {

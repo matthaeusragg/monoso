@@ -11,24 +11,7 @@ import { TransactionProvider } from '@/context/transaction-context';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 import colors from "@/constants/nativewindColors";
-import * as Sentry from "@sentry/react-native";
-import { isRunningInExpoGo } from "expo";
-import { useNavigationContainerRef } from "expo-router";
-import React from "react";
 import { KeyboardProvider } from 'react-native-keyboard-controller';
-const navigationIntegration = Sentry.reactNavigationIntegration({
-  enableTimeToInitialDisplay: !isRunningInExpoGo(),
-});
-Sentry.init({
-  dsn: "https://11d30bd1f3ada0a3d68856d946649197@o4510756209033216.ingest.de.sentry.io/4510756212375632",
-  // Set tracesSampleRate to 1.0 to capture 100% of transactions for tracing.
-  // We recommend adjusting this value in production.
-  // Learn more at
-  // https://docs.sentry.io/platforms/javascript/configuration/options/#traces-sample-rate
-  tracesSampleRate: 1.0,
-  integrations: [navigationIntegration],
-  enableNativeFramesTracking: !isRunningInExpoGo(),
-});
 
 export const unstable_settings = {
   anchor: '(tabs)',
@@ -36,13 +19,6 @@ export const unstable_settings = {
 
 function RootLayout() {
   const isDarkMode = useColorScheme() === 'dark';
-  const ref = useNavigationContainerRef();
-  React.useEffect(() => {
-    if (ref) {
-      navigationIntegration.registerNavigationContainer(ref);
-    }
-  }, [ref]);
-
   const SchemeTheme = isDarkMode ? DarkTheme : DefaultTheme;
   const CustomTheme = {
     ...SchemeTheme, 
@@ -73,4 +49,4 @@ function RootLayout() {
 }
 
 
-export default Sentry.wrap(RootLayout);
+export default RootLayout;

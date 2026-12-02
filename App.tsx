@@ -5,6 +5,7 @@ import { ExpoRoot } from 'expo-router';
 import { useState } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import FallbackComponent from './components/error-handling/fallback-component';
 
 Sentry.init({
@@ -40,6 +41,7 @@ export function App() {
   const [rootKey, setRootKey] = useState(0);
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
       <ErrorBoundary 
       FallbackComponent={FallbackComponent}
       onReset={() => {
@@ -52,6 +54,7 @@ export function App() {
       >
           <ExpoRoot context={ctx} />
       </ErrorBoundary>
+      </SafeAreaProvider>
     </GestureHandlerRootView>
   );
 }
