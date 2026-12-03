@@ -8,6 +8,8 @@
 
 ## Implementation details
 
+- **Feature branch** — `<feature-branch>`
+- **Base and pull request target** — `<base-branch>`
 - **Repo context** — Point to relevant code, tests, previous specs, and dependencies when they help with the handoff.
 - **Behavior and constraints** — Record agreed details, important edge cases, and compatibility requirements. Include implementation constraints only when they matter.
 
