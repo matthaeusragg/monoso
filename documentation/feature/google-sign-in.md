@@ -17,7 +17,7 @@
 ### Acceptance criteria
 
 - The account screen offers a clearly labeled “Continue with Google” option alongside email/password.
-- On iOS and Android development/production builds, a user can select a Google account, grant the requested basic identity scopes, return to monoso, and reach an authenticated session.
+- On iOS and Android development and Closed Testing builds, a user can select a Google account, grant the requested basic identity scopes, return to monoso, and reach an authenticated session.
 - For this Closed Testing milestone, the Google OAuth app remains in Testing and each intended tester can authenticate with an account on its OAuth test-user list, independently of Play Closed Testing membership.
 - A new Google identity creates a monoso account; a returning linked identity signs into its existing account.
 - A Google identity whose email matches an existing unlinked email/password account is not silently merged; the UI explains how to sign in and explicitly link the provider.
@@ -45,7 +45,8 @@ Google Cloud UI labels and OAuth review requirements can change; use the linked 
 ### Verification
 
 - Add automated tests for Google success, existing-account resolution, explicit linking, cancellation, provider rejection, invalid callback/state, and secure session handling.
-- Manually test on iOS and Android development builds using Google Cloud test users, then test the final Android signing certificate and production iOS bundle before release.
+- Manually test on iOS and Android development builds using Google OAuth test users, then verify the app through the Google Play Closed Testing distribution path.
 - Verify the OAuth client IDs, package/bundle IDs, configured callback URI, consent-screen audience, and requested scopes match the shipped builds. Confirm no client secret is present in app bundle or source control.
 - Verify local-only app use remains available, the Google flow enforces the guest-data choice, and sign-out follows the account feature's account-data clearing behavior. Do not claim ongoing cross-device sync as part of this feature.
+- For a later production release, test the production OAuth project/credentials and signed Android/iOS builds after completing any required Google brand verification.
 - Run the repo’s `npm test` and `npm run lint` commands when implementing.
