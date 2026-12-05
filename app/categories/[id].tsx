@@ -5,7 +5,7 @@ import colors from '@/constants/nativewindColors';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Text, TouchableOpacity, useColorScheme, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import CustomHeader from '@/components/elements/custom-header';
 import { useCategories } from '@/context/category-context';
@@ -22,8 +22,6 @@ const CategoryKeywords = () => {
     const { id } = useLocalSearchParams<{ id?: string }>();
     const router = useRouter();
     const colorSchemeKey = useColorScheme() === 'dark' ? 'dark' : 'light';
-    const insets = useSafeAreaInsets(); // used so that I can use manual extra padding to the flatlist so that it does not hide under the tabbar
-
     const { categories, setCategories } = useCategories();
     const getThisCategory = () => categories.find(c => c.id === id);
     const [ localCategory, setLocalCategory] = useState<Category | undefined>(getThisCategory());
@@ -36,9 +34,9 @@ const CategoryKeywords = () => {
 
     if (!localCategory) {
       return (
-        <View className={className.container}>
+      <SafeAreaView className={className.container}>
           <CustomHeader name="Category not found" leading={<HeaderIconButton label="Back" icon="arrow.left" onPress={() => router.back()} />} />
-        </View>
+      </SafeAreaView>
       );
     }
 
@@ -76,7 +74,7 @@ const CategoryKeywords = () => {
     return (
     <>
     <Stack.Screen options={{title: `${localCategory.name}`}}/>
-    <View className={className.container} style={{paddingBottom: insets.bottom}}> 
+    <SafeAreaView className={className.container}>
       <CustomHeader name="Category keywords" leading={<HeaderIconButton label="Back" icon="arrow.left" onPress={() => router.back()} />}>
           { hasChanges && (<TouchableOpacity 
             className={hasChanges ? className.button.primary : className.button.secondary} 
@@ -128,7 +126,7 @@ const CategoryKeywords = () => {
         setAddKeywordModalVisible(false)
       }}>
       </InputDialog>
-    </View>
+    </SafeAreaView>
     </>
   );
 }

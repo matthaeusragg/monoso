@@ -16,6 +16,9 @@ import { Text, TouchableOpacity, useColorScheme, View } from "react-native";
 import { twMerge } from "tailwind-merge";
 
 import { numberToFixedLocaleString } from "@/functions/handling";
+import CustomHeader from "@/components/elements/custom-header";
+import { HeaderIconButton } from "@/components/navigation/header-icon-button";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function CategoryAnalysisScreen() {
     // this page supports thisCategoryId === "uncategorized" as a special case, taking all transactions that are not equal to any category
@@ -117,7 +120,9 @@ export default function CategoryAnalysisScreen() {
 
     return (
         <>
-        <Stack.Screen options={{title: `${thisCategoryId === "uncategorized" ? "Other categories" : categories.find(c => c.id === thisCategoryId)?.name ?? "Category"}`}}/>
+        <Stack.Screen options={{title: `${thisCategoryId === "uncategorized" ? "Other categories" : categories.find(c => c.id === thisCategoryId)?.name ?? "Category"}`, headerShown: false}}/>
+        <SafeAreaView className={className.container}>
+        <CustomHeader name={thisCategoryId === "uncategorized" ? "Other categories" : categories.find(c => c.id === thisCategoryId)?.name ?? "Category"} leading={<HeaderIconButton label="Back" icon="arrow.left" onPress={() => router.back()} />} />
         { analyticsPeriods.every((analyticsPeriod) => analyticsPeriod.amount === 0) ? 
         // escape screen if user removes all transactions from category and the screen is still open
         (
@@ -127,7 +132,7 @@ export default function CategoryAnalysisScreen() {
         ) : 
         // intended screen
         (
-        <View className={className.container}>        
+        <View className="flex-1">
             <WrappedTransactionSectionList
                 flexibleTransactions={regularTransactions}
                 onPress={(transaction) => router.push(`/category/transaction/${transaction.id}`)}
@@ -166,6 +171,7 @@ export default function CategoryAnalysisScreen() {
             />
             </View>
         )}
+        </SafeAreaView>
         </>
         );
 }
