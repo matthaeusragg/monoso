@@ -6,7 +6,7 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import colors from '@/constants/nativewindColors';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
-const _layout = () => {
+const Layout = () => {
   const colorScheme = useColorScheme();
 
   return (
@@ -31,21 +31,14 @@ const _layout = () => {
         }}
       />
       <Tabs.Screen
-        name="(transactions)"
+        name="groups"
         options={{
-          title: 'Transactions',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="list.fill" color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="(categories)"
-        options={{
-          title: 'Customize',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="pie-chart.fill" color={color} />,
+          title: 'Groups',
+          tabBarIcon: ({ color }) => <IconSymbol size={28} name="person.3.fill" color={color} />,
         }}
       />
     </Tabs>
   );
 }
 
-export default _layout;
+export default Layout;

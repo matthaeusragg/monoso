@@ -13,17 +13,22 @@ import { categoryValue } from '@/functions/analytics';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { AnalyticsCategory } from '@/types/models';
 import React, { useState } from 'react';
-import { ScrollView, Text, TouchableOpacity } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { twMerge } from 'tailwind-merge';
+import { useRouter } from 'expo-router';
+import RecentTransactionsList from '@/components/containers/recent-transactions-list';
+import { HeaderIconButton } from '@/components/navigation/header-icon-button';
 
 export default function AnalysisTab () {
   const isDarkMode = useColorScheme() === 'dark';
   const [settingsModalVisible, setSettingsModalVisible] = useState(false);
+  const [optionsMenuVisible, setOptionsMenuVisible] = useState(false);
   const {settings} = useSettings();
   const {periods, periodsIndex} = useAnalytics();
   const {categories} = useCategories();
   const {transactions} = useTransactions();
+  const router = useRouter();
   const {start, end} = getPeriodDates(periods, periodsIndex);
 
   const analyticsCategories : AnalyticsCategory[] = [
@@ -60,12 +65,15 @@ export default function AnalysisTab () {
   return (
     <SafeAreaView className={className.container}> 
     {/* manual extra padding for tabbar */}
-      <CustomHeader name="Analysis">
+      <CustomHeader
+        name="Analysis"
+        leading={<HeaderIconButton label="Account" icon="person.crop.circle" onPress={() => router.push('/account')} />}
+      >
         <TouchableOpacity className={className.button.secondary}
-          onPress = {() => setSettingsModalVisible(true)}>
-          <Text className="text-5xl text-center">
-            {<IconSymbol size={28} name="settings" color={(isDarkMode ? colors.dark.content.primary : colors.light.content.primary)} />}
-          </Text>
+          accessibilityRole="button"
+          accessibilityLabel="Analysis options"
+          onPress = {() => setOptionsMenuVisible(true)}>
+          <IconSymbol size={28} name="ellipsis" color={(isDarkMode ? colors.dark.content.primary : colors.light.content.primary)} />
         </TouchableOpacity>
       </CustomHeader>
 
@@ -86,13 +94,22 @@ export default function AnalysisTab () {
           <Text className={className.text.footnote}>
             Note: Categories whose value is zero are not displayed
           </Text>
+          <TouchableOpacity
+            className="mt-5"
+            accessibilityRole="button"
+            accessibilityLabel="Open all transactions"
+            onPress={() => router.push('/transactions')}
+          >
+            <Text className={twMerge(className.text.subheading, 'mb-2')}>Transactions</Text>
+            <RecentTransactionsList numberOfTransactions={3} scrollEnabled={false} />
+          </TouchableOpacity>
           </ScrollView>
           </>
         )
         : (
           <>
           <Text className={className.text.paragraph}>
-            Before analysing, add a transaction first via the transactions tab!
+            Before analysing, add a transaction first via the Transactions screen.
           </Text>
           </>
         )
@@ -103,6 +120,38 @@ export default function AnalysisTab () {
             onCancel = {() => setSettingsModalVisible(false)}
             onSubmit = {() => setSettingsModalVisible(false)}
             />
+      <Modal
+        visible={optionsMenuVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setOptionsMenuVisible(false)}
+      >
+        <View className="flex-1 bg-black/40 items-end px-4 pt-24">
+          <Pressable className="absolute inset-0" accessibilityLabel="Close analysis options" onPress={() => setOptionsMenuVisible(false)} />
+          <View className="min-w-[220px] rounded-xl bg-light-surface-elevated dark:bg-dark-surface-elevated p-2 shadow-lg">
+            <TouchableOpacity
+              accessibilityRole="button"
+              className="px-4 py-3"
+              onPress={() => {
+                setOptionsMenuVisible(false);
+                router.push('/categories');
+              }}
+            >
+              <Text className={className.text.paragraph}>Customise categories</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              accessibilityRole="button"
+              className="px-4 py-3"
+              onPress={() => {
+                setOptionsMenuVisible(false);
+                setSettingsModalVisible(true);
+              }}
+            >
+              <Text className={className.text.paragraph}>Analysis settings</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 };

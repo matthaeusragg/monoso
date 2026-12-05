@@ -3,7 +3,7 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { className } from '@/constants/classNames';
 import colors from '@/constants/nativewindColors';
 import { useRouter } from 'expo-router';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Alert, Pressable, Text, TouchableOpacity, useColorScheme, View } from 'react-native';
 import DraggableFlatList from "react-native-draggable-flatlist";
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,6 +12,7 @@ import CustomHeader from '@/components/elements/custom-header';
 import { useCategories } from '@/context/category-context';
 import { isDeepEqual } from '@/functions/handling';
 import { Category } from '@/types/models';
+import { HeaderIconButton } from '@/components/navigation/header-icon-button';
 
 const CategoriesTab = () => {
   const router = useRouter();
@@ -22,6 +23,7 @@ const CategoriesTab = () => {
   const { categories, setCategories, addCategory } = useCategories();
   // the categories used on this screen, save globally only upon clicking "Save" or when adding
   const [localCategories, setLocalCategories] = useState<Category[]>(categories);
+  const [syncedCategories, setSyncedCategories] = useState(categories);
   const [editMode, setEditMode] = useState(false);
   const [addCategoryModalVisible, setAddCategoryModalVisible] = useState(false);
   const hasChanges = useMemo(() => !isDeepEqual(localCategories, categories), [localCategories, categories]);
@@ -35,10 +37,11 @@ const CategoriesTab = () => {
   }
 
 
-  // This effect is necessary so that, specifically, when addCategory adds a new category to the GLOBAL categories, then local categories also reflect this change
-  useEffect(() => {
+  // Keep the draft in sync with persisted hydration and category detail edits.
+  if (syncedCategories !== categories) {
+    setSyncedCategories(categories);
     setLocalCategories(categories);
-  }, [categories]);
+  }
 
   /**
    * open an alert modal and run removeLocalCategory(item.id) upon user confirmation
@@ -60,7 +63,7 @@ const CategoriesTab = () => {
     <RenderBox
       className={className.item}
       style={{ backgroundColor: item.color ?? colors[colorSchemeKey].content.accent }}
-      onPress={() => router.push(`/category/${item.id}`)} // if RenderBox is a View, this prop is simply ignored
+      onPress={() => router.push(`/categories/${item.id}`)} // if RenderBox is a View, this prop is simply ignored
     >
       <Text className={className.text.item}>{item.name}</Text>
       {editMode && (
@@ -79,7 +82,7 @@ const CategoriesTab = () => {
   return (
     <SafeAreaView className={className.container} style={{paddingBottom: insets.bottom + 25}}> 
     {/* manual extra padding for tabbar */}
-      <CustomHeader name="Categories">
+      <CustomHeader name="Categories" leading={<HeaderIconButton label="Back" icon="arrow.left" onPress={() => router.back()} />}>
         {!editMode && (<TouchableOpacity className={className.button.secondary}
           onPress = {() => setAddCategoryModalVisible(true)}>
           <Text className="text-5xl text-center text-light-content-primary dark:text-dark-content-primary">

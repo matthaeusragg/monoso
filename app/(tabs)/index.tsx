@@ -18,6 +18,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { twMerge } from 'tailwind-merge';
 
 import { numberToFixedLocaleString } from '@/functions/handling';
+import { HeaderIconButton } from '@/components/navigation/header-icon-button';
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -132,7 +133,10 @@ export default function HomeScreen() {
         ? <Text className={className.text.subheading}>Loading...</Text>
         // Main start screen
         : (<>
-        <CustomHeader name={transactions.length === 0 ? "Welcome to the monoso app! " : "Welcome"}></CustomHeader>
+        <CustomHeader
+          name={transactions.length === 0 ? "Welcome to the monoso app! " : "Welcome"}
+          leading={<HeaderIconButton label="Account" icon="person.crop.circle" onPress={() => router.push('/account')} />}
+        />
 
         {transactions.length === 0 && (<>
           <View className="p-4">      
@@ -147,8 +151,8 @@ export default function HomeScreen() {
               <Text className={`${className.text.paragraph} mb-1`}>
                 {'\u2022'} comparing your expenses across different customizable time periods
               </Text>
-              <Text className={`${className.text.paragraph} mb-1`}>
-                {'\u2022'} marking transactions as "irregular" (e.g. yearly bills)
+                <Text className={`${className.text.paragraph} mb-1`}>
+                {'\u2022'} marking transactions as &quot;irregular&quot; (e.g. yearly bills)
               </Text>
             </View>
 
