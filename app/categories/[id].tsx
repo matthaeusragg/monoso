@@ -3,7 +3,7 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { className } from '@/constants/classNames';
 import colors from '@/constants/nativewindColors';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { Text, TouchableOpacity, useColorScheme, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -16,36 +16,43 @@ import { useConfirmBackNavigation } from '@/hooks/use-confirm-back-navigation';
 import { Category, Keyword } from '@/types/models';
 import { FlashList } from '@shopify/flash-list';
 import { twMerge } from 'tailwind-merge';
+import { HeaderIconButton } from '@/components/navigation/header-icon-button';
 
 const CategoryKeywords = () => {
-    const { id } = useLocalSearchParams();
+    const { id } = useLocalSearchParams<{ id?: string }>();
     const router = useRouter();
     const colorSchemeKey = useColorScheme() === 'dark' ? 'dark' : 'light';
     const insets = useSafeAreaInsets(); // used so that I can use manual extra padding to the flatlist so that it does not hide under the tabbar
 
     const { categories, setCategories } = useCategories();
-    const getThisCategory = () => {
-      return categories.filter(c => c.id === id)[0];
-    }
-    const [ localCategory, setLocalCategory] = useState<Category>(getThisCategory());
+    const getThisCategory = () => categories.find(c => c.id === id);
+    const [ localCategory, setLocalCategory] = useState<Category | undefined>(getThisCategory());
     
     const [addKeywordModalVisible, setAddKeywordModalVisible] = useState(false);
-    const hasChanges = useMemo(() => !isDeepEqual(localCategory, getThisCategory()), [localCategory, categories]);
+    const hasChanges = localCategory ? !isDeepEqual(localCategory, getThisCategory()) : false;
     
     // intercept router.back()
     useConfirmBackNavigation(hasChanges);
 
+    if (!localCategory) {
+      return (
+        <View className={className.container}>
+          <CustomHeader name="Category not found" leading={<HeaderIconButton label="Back" icon="arrow.left" onPress={() => router.back()} />} />
+        </View>
+      );
+    }
+
     const addKeyword = (value : string) => {
         if(!value.trim()) return;
-        setLocalCategory(prev => ({...prev, keywords : [...prev.keywords, { id: Date.now().toString(), word: value.trim() } ]}));
+        setLocalCategory(prev => prev ? ({...prev, keywords : [...prev.keywords, { id: Date.now().toString(), word: value.trim() } ]}) : prev);
       }
 
     const changeColor = (color : string) => {
-        setLocalCategory(prev => ({...prev, color: color}));
+        setLocalCategory(prev => prev ? ({...prev, color: color}) : prev);
     }
 
     const removeKeyword = (keywordId : string) => {
-        setLocalCategory(prev => ({...prev,keywords: prev.keywords.filter(k => k.id !== keywordId) }));
+        setLocalCategory(prev => prev ? ({...prev,keywords: prev.keywords.filter(k => k.id !== keywordId) }) : prev);
     }
 
     const saveToGlobalCategories = () => {
@@ -70,7 +77,7 @@ const CategoryKeywords = () => {
     <>
     <Stack.Screen options={{title: `${localCategory.name}`}}/>
     <View className={className.container} style={{paddingBottom: insets.bottom}}> 
-      <CustomHeader name="Category keywords">
+      <CustomHeader name="Category keywords" leading={<HeaderIconButton label="Back" icon="arrow.left" onPress={() => router.back()} />}>
           { hasChanges && (<TouchableOpacity 
             className={hasChanges ? className.button.primary : className.button.secondary} 
             onPress={() => {
@@ -104,7 +111,7 @@ const CategoryKeywords = () => {
             </TouchableOpacity>
           </View>
       </View>
-      <Text className={twMerge(className.text.footnote,"mb-2")}>If a transaction's category is set to "automatic", the transaction will automatically be scanned for these keywords</Text>
+      <Text className={twMerge(className.text.footnote,"mb-2")}>If a transaction&apos;s category is set to &quot;automatic&quot;, the transaction will automatically be scanned for these keywords</Text>
       
       <FlashList
         data={localCategory.keywords}

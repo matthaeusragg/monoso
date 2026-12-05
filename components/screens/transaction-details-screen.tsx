@@ -13,6 +13,7 @@ import React, { useState } from "react";
 import { Alert, Text, TouchableOpacity, useColorScheme, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { HeaderIconButton } from '@/components/navigation/header-icon-button';
 
 export default function TransactionDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -57,7 +58,7 @@ export default function TransactionDetailsScreen() {
     <>
     <Stack.Screen options={{title: `${transaction.name}`}}/>
     <KeyboardAwareScrollView className="flex-1 pt-6 px-4">
-      <CustomHeader name="Transaction Details">
+      <CustomHeader name="Transaction Details" leading={<HeaderIconButton label="Back" icon="arrow.left" onPress={() => router.back()} />}>
         <TouchableOpacity
           className={className.button.secondary}
           onPress={() => {

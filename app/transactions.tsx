@@ -5,13 +5,13 @@ import TransactionInputDialog from "@/components/input-dialogs/transaction-input
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { className } from "@/constants/classNames";
 import colors from "@/constants/nativewindColors";
-import { useCategories } from "@/context/category-context";
 import { useTransactions } from "@/context/transaction-context";
 
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { Text, TouchableOpacity, useColorScheme } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { HeaderIconButton } from '@/components/navigation/header-icon-button';
 
 export default function TransactionsTab() {
   const router = useRouter();
@@ -19,8 +19,7 @@ export default function TransactionsTab() {
   const [addDialogVisible, setAddDialogVisible] = useState(false);
   const [importModalVisible, setImportModalVisible] = useState(false);
 
-  const { transactions, addTransactions, matchedCategory } = useTransactions();
-  const { categories } = useCategories();
+  const { transactions } = useTransactions();
 
   const isDarkMode = useColorScheme() === "dark";
 
@@ -29,7 +28,7 @@ export default function TransactionsTab() {
       className={className.container}
       // style={{ paddingBottom: insets.bottom }}
     >
-      <CustomHeader name="Transactions">
+      <CustomHeader name="Transactions" leading={<HeaderIconButton label="Back" icon="arrow.left" onPress={() => router.back()} />}>
         <TouchableOpacity
           className={className.button.secondary}
           onPress={() => setAddDialogVisible(true)}

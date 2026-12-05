@@ -33,6 +33,10 @@ const MAPPING = {
   'settings' : 'settings',
   'chevron.down' : 'chevron-down',
   'chevron.up' : 'chevron-up',
+  'person.crop.circle': 'account-circle',
+  'arrow.left': 'arrow-back',
+  'ellipsis': 'more-vert',
+  'person.3.fill': 'people',
 } as unknown as IconMapping;
 
 type IconSymbolProps = {
