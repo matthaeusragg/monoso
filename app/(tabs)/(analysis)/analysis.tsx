@@ -91,9 +91,6 @@ export default function AnalysisTab () {
               There are no recorded {settings.analyseIncomeInstead ? "incoming transactions" : "expenses"} included in the analysis in this period. 
             </Text>)
           }
-          <Text className={`${className.text.footnote} mt-2 px-1`}>
-            Note: Categories whose value is zero are not displayed
-          </Text>
           <TouchableOpacity
             className={`${className.card} w-full mt-4 p-4`}
             accessibilityRole="button"

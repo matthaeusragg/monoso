@@ -30,7 +30,7 @@ const CategoryKeywords = () => {
     const hasChanges = localCategory ? !isDeepEqual(localCategory, getThisCategory()) : false;
     
     // intercept router.back()
-    useConfirmBackNavigation(hasChanges);
+    const { confirmBack, allowNextNavigation } = useConfirmBackNavigation(hasChanges);
 
     if (!localCategory) {
       return (
@@ -59,7 +59,7 @@ const CategoryKeywords = () => {
 
     const renderItem = ({ item }: { item: Keyword }) => (
     <View
-      className={className.item}
+      className="flex-row h-12 items-center justify-between px-3 border-b border-light-outline-default/40 dark:border-dark-outline-default/40"
       style={{backgroundColor: localCategory.color ?? (colors[colorSchemeKey].content.accent)}}
     >
       <Text className={className.text.item}>{item.word}</Text>
@@ -75,19 +75,18 @@ const CategoryKeywords = () => {
     <>
     <Stack.Screen options={{title: `${localCategory.name}`}}/>
     <SafeAreaView className={className.container}>
-      <CustomHeader name="Category keywords" leading={<HeaderIconButton label="Back" icon="arrow.left" onPress={() => router.back()} />}>
+        <CustomHeader name="Category keywords" leading={<HeaderIconButton label="Back" icon="arrow.left" onPress={() => confirmBack(() => router.back())} />}>
           { hasChanges && (<TouchableOpacity 
             className={hasChanges ? className.button.primary : className.button.secondary} 
             onPress={() => {
               if(hasChanges) {
                 saveToGlobalCategories();
+                allowNextNavigation();
                 router.back();
               }
             }}
             >
-            <Text className="px-4 py-2 text-xl text-light-content-primary dark:text-dark-content-primary">
-              { <IconSymbol size={28} name="done" color={ hasChanges ? colors[colorSchemeKey].content.onAccent : colors[colorSchemeKey].content.primary}/> }
-            </Text>
+            <IconSymbol size={28} name="done" color={ hasChanges ? colors[colorSchemeKey].content.onAccent : colors[colorSchemeKey].content.primary}/>
           </TouchableOpacity>)}
       </CustomHeader>
 
@@ -103,7 +102,7 @@ const CategoryKeywords = () => {
         <View className="flex-row mb-1">
           <TouchableOpacity className={className.button.secondary}
             onPress = {() => setAddKeywordModalVisible(true)}>
-              <Text className="px-5 text-5xl text-center text-light-content-primary dark:text-dark-content-primary">
+              <Text className="text-3xl text-center text-light-content-primary dark:text-dark-content-primary">
                 {"+"}
               </Text>
             </TouchableOpacity>

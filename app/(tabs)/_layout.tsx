@@ -13,6 +13,11 @@ const Layout = () => {
     <Tabs
       screenOptions={{
         tabBarActiveTintColor: colors[colorScheme ?? 'light'].content.accent,
+        tabBarInactiveTintColor: colors[colorScheme ?? 'light'].content.tertiary,
+        tabBarStyle: {
+          backgroundColor: colors[colorScheme ?? 'light'].theme.card,
+          borderTopColor: colors[colorScheme ?? 'light'].theme.border,
+        },
         headerShown: false,
         tabBarButton: HapticTab,
       }}>
