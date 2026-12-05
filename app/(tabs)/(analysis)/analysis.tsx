@@ -83,7 +83,7 @@ export default function AnalysisTab () {
           <>
           <PeriodNavigator/>
 
-          <ScrollView>
+          <ScrollView className="flex-1" contentContainerClassName="pb-4">
           { 
             analyticsCategories.length > 0 
             ? (<DonutChart data={analyticsCategories} />)
@@ -91,16 +91,16 @@ export default function AnalysisTab () {
               There are no recorded {settings.analyseIncomeInstead ? "incoming transactions" : "expenses"} included in the analysis in this period. 
             </Text>)
           }
-          <Text className={className.text.footnote}>
+          <Text className={`${className.text.footnote} mt-2 px-1`}>
             Note: Categories whose value is zero are not displayed
           </Text>
           <TouchableOpacity
-            className="mt-5"
+            className={`${className.card} w-full mt-4 p-4`}
             accessibilityRole="button"
             accessibilityLabel="Open all transactions"
             onPress={() => router.push('/transactions')}
           >
-            <Text className={twMerge(className.text.subheading, 'mb-2')}>Transactions</Text>
+            <Text className={twMerge(className.text.subheading, 'mb-3')}>Transactions</Text>
             <RecentTransactionsList numberOfTransactions={3} scrollEnabled={false} />
           </TouchableOpacity>
           </ScrollView>

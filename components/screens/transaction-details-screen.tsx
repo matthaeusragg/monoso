@@ -57,7 +57,7 @@ export default function TransactionDetailsScreen() {
   return (
     <>
     <Stack.Screen options={{title: `${transaction.name}`}}/>
-    <KeyboardAwareScrollView className="flex-1 pt-6 px-4">
+    <KeyboardAwareScrollView className="flex-1 px-4 bg-light-surface-main dark:bg-dark-surface-main" style={{paddingTop: insets.top}}>
       <CustomHeader name="Transaction Details" leading={<HeaderIconButton label="Back" icon="arrow.left" onPress={() => router.back()} />}>
         <TouchableOpacity
           className={className.button.secondary}

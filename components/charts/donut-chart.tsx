@@ -4,7 +4,7 @@ import { useSettings } from '@/context/settings-context';
 import { AnalyticsCategory } from '@/types/models';
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { Text, TouchableOpacity, useColorScheme, View } from 'react-native';
+import { Text, TouchableOpacity, useColorScheme, useWindowDimensions, View } from 'react-native';
 import { PieChart } from 'react-native-gifted-charts';
 import { twMerge } from 'tailwind-merge';
 
@@ -21,6 +21,8 @@ export const DonutChart: React.FC<DonutChartProps> = ({
 }) => {
   const router = useRouter();
   const isDarkMode = useColorScheme() === 'dark';
+  const { width } = useWindowDimensions();
+  const radius = Math.min(120, Math.max(72, (width - 72) / 2));
 
   const { settings } = useSettings();
 
@@ -40,12 +42,12 @@ export const DonutChart: React.FC<DonutChartProps> = ({
   const total = data.reduce((sum, item) => sum + item.value, 0);
 
   return (
-    <View className="items-center justify-center p-4">
+    <View className={`${className.card} w-full items-center justify-center p-4`}>
       <PieChart
         data={chartData}
         donut
-        radius={120}
-        innerRadius={70}
+        radius={radius}
+        innerRadius={radius * 0.58}
         innerCircleColor={isDarkMode ? colors.dark.surface.main : colors.light.surface.main}
         centerLabelComponent={() => (
           <View className="items-center justify-center">

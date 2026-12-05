@@ -35,7 +35,7 @@ function RootLayout() {
           <SettingsProvider>
             <AnalyticsProvider>
       <ThemeProvider value={CustomTheme}>
-        <Stack>
+        <Stack screenOptions={{ contentStyle: { backgroundColor: colors[isDarkMode ? 'dark' : 'light'].theme.background } }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="account" options={{ headerShown: false }} />
           <Stack.Screen name="transactions" options={{ headerShown: false }} />

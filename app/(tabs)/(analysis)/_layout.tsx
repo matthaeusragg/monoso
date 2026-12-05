@@ -14,7 +14,7 @@ export default function RootLayout() {
     <>
       <Stack>
         <Stack.Screen name="analysis" options={{ headerShown: false }} />
-        {/* <Stack.Screen name="category" options={{ headerShown: false }} /> */}
+        <Stack.Screen name="category/[id]" options={{ headerShown: false }} />
       </Stack>
       <StatusBar style="auto" />
     </>

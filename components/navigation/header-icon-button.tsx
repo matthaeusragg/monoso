@@ -14,7 +14,7 @@ export function HeaderIconButton({ label, icon, onPress }: HeaderIconButtonProps
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   return (
     <TouchableOpacity
-      className={className.button.secondary}
+      className={icon === 'arrow.left' ? 'min-w-[48px] min-h-[48px] items-center justify-center rounded-full' : className.button.secondary}
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
