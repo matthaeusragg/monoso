@@ -113,11 +113,11 @@ export default function CategoryAnalysisScreen() {
 
     const categoryDescriptionInHeaders = thisCategoryId === "uncategorized" 
                         ? `not assigned to any category`
-                        : `in "${categories.filter(c => c.id === thisCategoryId)[0].name}"`;
+                        : `in "${categories.find(c => c.id === thisCategoryId)?.name ?? "category"}"`;
 
     return (
         <>
-        <Stack.Screen options={{title: `${thisCategoryId === "uncategorized" ? "Other categories" : categories.filter(c => c.id === thisCategoryId)[0].name}`}}/>
+        <Stack.Screen options={{title: `${thisCategoryId === "uncategorized" ? "Other categories" : categories.find(c => c.id === thisCategoryId)?.name ?? "Category"}`}}/>
         { analyticsPeriods.every((analyticsPeriod) => analyticsPeriod.amount === 0) ? 
         // escape screen if user removes all transactions from category and the screen is still open
         (
