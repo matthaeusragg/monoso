@@ -48,7 +48,7 @@ export const DonutChart: React.FC<DonutChartProps> = ({
         donut
         radius={radius}
         innerRadius={radius * 0.58}
-        innerCircleColor={isDarkMode ? colors.dark.surface.main : colors.light.surface.main}
+        innerCircleColor={isDarkMode ? colors.dark.surface.elevated : colors.light.surface.elevated}
         centerLabelComponent={() => (
           <View className="items-center justify-center">
             <Text className={className.text.heading2}>
@@ -58,7 +58,7 @@ export const DonutChart: React.FC<DonutChartProps> = ({
           </View>
         )}
         strokeWidth={2}
-        strokeColor={isDarkMode ? colors.dark.surface.main : colors.light.surface.main}
+        strokeColor={isDarkMode ? colors.dark.surface.elevated : colors.light.surface.elevated}
       />
 
       {/* Legend */}
@@ -89,6 +89,9 @@ export const DonutChart: React.FC<DonutChartProps> = ({
           </TouchableOpacity>
         ))}
       </View>
+      <Text className={`${className.text.footnote} mt-3 w-full px-4`}>
+        Note: Categories whose value is zero are not displayed
+      </Text>
     </View>
   );
 };

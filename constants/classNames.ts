@@ -1,5 +1,6 @@
 const textinput = "border rounded-xl my-2 text-light-content-primary dark:text-dark-content-primary border-light-content-primary dark:border-dark-content-primary"
-const button = "mx-1 min-w-[48px] min-h-[48px] px-3 py-2 rounded-xl items-center justify-center"
+const button = "mx-1 min-w-[48px] h-12 px-3 rounded-xl items-center justify-center"
+const secondaryButton = `${button} bg-light-surface-sunken dark:bg-dark-surface-elevated border border-light-outline-default/60 dark:border-dark-outline-default/70 shadow-sm`
 
 export const className = {
   container: "flex-1 p-4 bg-light-surface-main dark:bg-dark-surface-main",
@@ -27,8 +28,8 @@ export const className = {
   button: {
     submit: `flex-1 ${button}`,
     cancel: `flex-1 ${button}`,
-    primary: `flex ${button} ml-2 bg-light-content-accent dark:bg-dark-content-accent`,
-    secondary: `flex ${button} ml-2 bg-light-surface-sunken dark:bg-dark-surface-sunken`,
+    primary: `flex ${button} ml-2 bg-light-content-accent dark:bg-dark-content-accent border border-light-outline-default/40 dark:border-dark-outline-default/60 shadow-sm`,
+    secondary: `flex ${secondaryButton} ml-2`,
     icon: "min-w-[48px] min-h-[48px] items-center justify-center rounded-xl",
     end: `${button}`
   },

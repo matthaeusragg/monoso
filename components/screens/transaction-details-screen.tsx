@@ -10,7 +10,7 @@ import { isDeepEqualTransaction, validateTransaction } from "@/functions/handlin
 import { useConfirmBackNavigation } from "@/hooks/use-confirm-back-navigation";
 import { Transaction } from "@/types/models";
 import React, { useState } from "react";
-import { Alert, Text, TouchableOpacity, useColorScheme, View } from "react-native";
+import { Alert, Text, TouchableOpacity, useColorScheme } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HeaderIconButton } from '@/components/navigation/header-icon-button';
@@ -31,7 +31,7 @@ export default function TransactionDetailsScreen() {
   const hasChanges = !isDeepEqualTransaction(transaction, getTransaction(id));
 
   // intercept router.back()
-  useConfirmBackNavigation(hasChanges);
+  const { confirmBack, allowNextNavigation } = useConfirmBackNavigation(hasChanges);
 
   if (!transaction) return <Text>Transaction not found.</Text>;
 
@@ -58,20 +58,18 @@ export default function TransactionDetailsScreen() {
     <>
     <Stack.Screen options={{title: `${transaction.name}`}}/>
     <KeyboardAwareScrollView className="flex-1 px-4 bg-light-surface-main dark:bg-dark-surface-main" style={{paddingTop: insets.top}}>
-      <CustomHeader name="Transaction Details" leading={<HeaderIconButton label="Back" icon="arrow.left" onPress={() => router.back()} />}>
+      <CustomHeader name="Transaction Details" leading={<HeaderIconButton label="Back" icon="arrow.left" onPress={() => confirmBack(() => router.back())} />}>
         <TouchableOpacity
           className={className.button.secondary}
           onPress={() => {
             handleRemoveTransaction(getTransaction(id) ?? transaction); // transaction would do as well, but I think it is slightly cleaner to show the old name before any edits on the delete alert
           }}
         >
-          <View className="px-3 py-2">
           <IconSymbol
             name="delete"
             size={28}
             color={ colors[colorSchemeKey].content.negative}
           />
-          </View>
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -87,16 +85,15 @@ export default function TransactionDetailsScreen() {
               // if transaction is valid, save it
               updateTransactions(transaction);
             }
+            allowNextNavigation();
             router.back();
           }}
         >
-          <View className="px-3 py-2">
           <IconSymbol
             name="done"
             size={28}
             color={ colors[colorSchemeKey].content.primary}
           />
-          </View>
         </TouchableOpacity>
       </CustomHeader>
 
