@@ -83,7 +83,7 @@ export default function CategoryAnalysisScreen() {
                 transaction: tx, 
                 override_amount: (tx.analysis_amount != null) ? parseFloat(tx.analysis_amount) : undefined
             }))
-        )}, [transactions, settings, start, end]);
+        )}, [transactions, settings, start, end, categories, thisCategoryId]);
     
     const irregularTransactions = useMemo(() => {
         return( 
@@ -97,7 +97,7 @@ export default function CategoryAnalysisScreen() {
                 categoryIdList: thisCategoryId === "uncategorized" ? categories.map((c) => c.id) : []
             })
             : []
-    )}, [transactions, settings, start, end]);
+    )}, [transactions, settings, start, end, thisCategoryId, categories]);
 
     const renderIrregularTransactionItem = ({ item, index }: { item: {transaction : Transaction, this_period_amount: number}, index: number }) => {
         const isFirst = index === 0;

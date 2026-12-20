@@ -11,6 +11,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import CustomHeader from '@/components/elements/custom-header';
 import { useCategories } from '@/context/category-context';
+import { categoriesInDraftOrder } from '@/functions/category-ordering';
 import { isDeepEqual } from '@/functions/handling';
 import { Category } from '@/types/models';
 import { HeaderIconButton } from '@/components/navigation/header-icon-button';
@@ -29,6 +30,9 @@ const CategoriesTab = () => {
   const localCategories = categoryDraft.source === categories ? categoryDraft.value : categories;
   const [editMode, setEditMode] = useState(false);
   const [addCategoryModalVisible, setAddCategoryModalVisible] = useState(false);
+  const localCategories = useMemo(() => {
+    return categoriesInDraftOrder(categories, localCategoryIds);
+  }, [categories, localCategoryIds]);
   const hasChanges = useMemo(() => !isDeepEqual(localCategories, categories), [localCategories, categories]);
 
   /**
@@ -51,7 +55,7 @@ const CategoriesTab = () => {
    * open an alert modal and run removeLocalCategory(item.id) upon user confirmation
    * @param item The category pending deletion
    */
-  const handleRemoveLocalCategory = (item : Category) => {
+  const handleRemoveLocalCategory = useCallback((item : Category) => {
     Alert.alert(
       "Delete category?",
       `Are you sure you want to delete the category ${item.name}?`,
@@ -60,7 +64,7 @@ const CategoriesTab = () => {
         {text: "Delete", style: "destructive", onPress: () => removeLocalCategory(item.id)}
       ]
     )
-  };
+  }, [removeLocalCategory]);
 
   const renderItem = (item: Category) => {
     const rowStyle = {
@@ -153,7 +157,6 @@ const CategoriesTab = () => {
       title="Add Category"
       onCancel = {() => setAddCategoryModalVisible(false)}
       onSubmit = {(value : string, color : string) => {
-        // note the useEffect to set localCategories above
         addCategory({ id : Date.now().toString(), name: value.trim(), color : color, keywords: [] });
         setAddCategoryModalVisible(false)
       }}

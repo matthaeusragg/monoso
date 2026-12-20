@@ -78,7 +78,7 @@ export const PeriodValueLineChartGroup: React.FC<PeriodValueLineChartGroupProps>
           <StyledPicker
             selectedValue={pickerValue}
             onValueChange={setPickerValue}
-            color={colors[useColorScheme() === 'dark' ? 'dark' : 'light'].content.secondary}
+          color={colors[isDarkMode ? 'dark' : 'light'].content.secondary}
           >
             {periodOptions.map(opt => (
               <StyledPicker.Item key={opt.value} label={opt.label} value={opt.value} />
