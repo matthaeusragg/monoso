@@ -15,6 +15,7 @@ interface PeriodValueLineChartGroupProps {
   lineColor?: string;
   avgLineColor?: string;
   initialPeriodsToShow?: number;
+  onPointerActiveChange?: (active: boolean) => void;
 }
 
 /**
@@ -26,14 +27,14 @@ interface PeriodValueLineChartGroupProps {
 export const PeriodValueLineChartGroup: React.FC<PeriodValueLineChartGroupProps> = ({
   data,
   periods,
-  lineColor: providedLineColor,
-  avgLineColor: providedAvgLineColor,
+  lineColor,
+  avgLineColor,
   initialPeriodsToShow = 6,
+  onPointerActiveChange,
 }) => {
-  const colorScheme = useColorScheme();
-  const isDarkMode = colorScheme === 'dark';
-  const lineColor = providedLineColor ?? (isDarkMode ? '#60A5FA' : '#2563EB');
-  const avgLineColor = providedAvgLineColor ?? (isDarkMode ? '#F87171' : '#DC2626');
+  const isDarkMode = useColorScheme() === 'dark';
+  const resolvedLineColor = lineColor ?? (isDarkMode ? '#60A5FA' : '#2563EB');
+  const resolvedAvgLineColor = avgLineColor ?? (isDarkMode ? '#F87171' : '#DC2626');
   // Picker state
   const [pickerValue, setPickerValue] = useState<string>(`previous-${initialPeriodsToShow}`);
   // Find index of current period
@@ -100,9 +101,10 @@ export const PeriodValueLineChartGroup: React.FC<PeriodValueLineChartGroupProps>
         {chartData.length > 0 ? (
           <CustomLineChart 
           chartData={chartData}
-          color1={lineColor}
-          color2={avgLineColor}
+          color1={resolvedLineColor}
+          color2={resolvedAvgLineColor}
           yAxisLabelSymbol='€'
+          onPointerActiveChange={onPointerActiveChange}
           />
         ) : (
           <Text className="text-light-content-primary dark:text-dark-content-primary py-8">No data to display</Text>
@@ -114,14 +116,14 @@ export const PeriodValueLineChartGroup: React.FC<PeriodValueLineChartGroupProps>
         <View className="flex-row items-center gap-2">
           <View
             className="w-4 h-4 rounded-full"
-            style={{ backgroundColor: lineColor }}
+            style={{ backgroundColor: resolvedLineColor }}
           />
           <Text className="text-xs text-light-content-secondary dark:text-dark-content-secondary">Actual Values</Text>
         </View>
         <View className="flex-row items-center gap-2">
           <View
             className="w-4 h-1"
-            style={{ backgroundColor: avgLineColor }}
+            style={{ backgroundColor: resolvedAvgLineColor }}
           />
           <Text className="text-xs text-light-content-secondary dark:text-dark-content-secondary">Average</Text>
         </View>

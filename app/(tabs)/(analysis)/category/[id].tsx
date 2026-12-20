@@ -11,7 +11,7 @@ import { useTransactions } from "@/context/transaction-context";
 import { categoryValue, getIrregularTransactions } from "@/functions/analytics";
 import { AnalyticsPeriod, Transaction } from "@/types/models";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Text, TouchableOpacity, useColorScheme, View } from "react-native";
 import { twMerge } from "tailwind-merge";
 
@@ -21,6 +21,7 @@ import { HeaderIconButton } from "@/components/navigation/header-icon-button";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function CategoryAnalysisScreen() {
+    const [chartPointerActive, setChartPointerActive] = useState(false);
     // this page supports thisCategoryId === "uncategorized" as a special case, taking all transactions that are not equal to any category
     const { id : thisCategoryId } = useLocalSearchParams<{ id: string }>();
     const {periods, periodsIndex} = useAnalytics();
@@ -143,6 +144,7 @@ export default function CategoryAnalysisScreen() {
                         lineColor={isDarkMode ? '#60A5FA' : '#2563EB'}
                         avgLineColor={isDarkMode ? '#F87171' : '#DC2626'}
                         initialPeriodsToShow={6}
+                        onPointerActiveChange={setChartPointerActive}
                     />, sticky: false},
                     { component: 
                     <>
@@ -168,6 +170,7 @@ export default function CategoryAnalysisScreen() {
                     keyExtractor: (item : { transaction: Transaction; this_period_amount: number; }) => item.transaction.id,
                     renderItem: renderIrregularTransactionItem
                 }}
+                scrollEnabled={!chartPointerActive}
             />
             </View>
         )}

@@ -3,9 +3,10 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { className } from '@/constants/classNames';
 import colors from '@/constants/nativewindColors';
 import { useRouter } from 'expo-router';
-import React, { useCallback, useMemo, useState } from 'react';
-import { Alert, Pressable, Text, TouchableOpacity, useColorScheme, View } from 'react-native';
-import DraggableFlatList from "react-native-draggable-flatlist";
+import React, { useMemo, useState } from 'react';
+import { Alert, ScrollView, Text, TouchableOpacity, useColorScheme, View } from 'react-native';
+import Animated, { useAnimatedRef } from 'react-native-reanimated';
+import Sortable from 'react-native-sortables';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import CustomHeader from '@/components/elements/custom-header';
@@ -22,8 +23,11 @@ const CategoriesTab = () => {
 
   // the globally used categories array
   const { categories, setCategories, addCategory } = useCategories();
+  const scrollableRef = useAnimatedRef<ScrollView>();
+  const [listWidth, setListWidth] = useState(0);
   // the categories used on this screen, save globally only upon clicking "Save" or when adding
-  const [localCategoryIds, setLocalCategoryIds] = useState<string[] | null>(null);
+  const [categoryDraft, setCategoryDraft] = useState({ source: categories, value: categories });
+  const localCategories = categoryDraft.source === categories ? categoryDraft.value : categories;
   const [editMode, setEditMode] = useState(false);
   const [addCategoryModalVisible, setAddCategoryModalVisible] = useState(false);
   const localCategories = useMemo(() => {
@@ -35,11 +39,17 @@ const CategoriesTab = () => {
    * removeCategory but for localCategories
    * @param id the category's id 
    */
-  const removeLocalCategory = useCallback((id : string) => {
-    setLocalCategoryIds((previous) =>
-      (previous ?? categories.map((category) => category.id)).filter((categoryId) => categoryId !== id)
-    );
-  }, [categories]);
+  const updateLocalCategories = (update: Category[] | ((current: Category[]) => Category[])) => {
+    setCategoryDraft(current => {
+      const base = current.source === categories ? current.value : categories;
+      const value = typeof update === 'function' ? update(base) : update;
+      return { source: categories, value };
+    });
+  }
+
+  const removeLocalCategory = (id : string) => {
+    updateLocalCategories(prev => prev.filter(c => c.id !== id));
+  }
 
   /**
    * open an alert modal and run removeLocalCategory(item.id) upon user confirmation
@@ -56,33 +66,44 @@ const CategoriesTab = () => {
     )
   }, [removeLocalCategory]);
 
-  const renderItem = useCallback(({ item, drag, isActive }: { item: Category, drag : () => void, isActive : boolean }) => {
-    const ItemContainer = editMode ? View : TouchableOpacity;
-    return (
-    <ItemContainer
-      className={className.item}
-      style={{ backgroundColor: item.color ?? colors[colorSchemeKey].content.accent }}
-      onPress={() => router.push(`/categories/${item.id}`)} // if RenderBox is a View, this prop is simply ignored
-    >
-      <Text className={className.text.item}>{item.name}</Text>
-      {editMode && (
-        <View className="flex-row">
-          <Pressable onLongPress={drag} delayLongPress={0} className={className.button.icon}>
-        <IconSymbol size={28} name="reorder" color={isActive ? colors[colorSchemeKey].content.tertiary : colors[colorSchemeKey].surface.sunken} />
-        </Pressable>
-        <TouchableOpacity onPress={() => handleRemoveLocalCategory(item)} className={className.button.icon}>
-          <IconSymbol size={28} name="delete" color={ colors[colorSchemeKey].content.negative} />
-          </TouchableOpacity>
-        </View>
-      )}
-    </ItemContainer>
-  );
-  }, [editMode, colorSchemeKey, router, handleRemoveLocalCategory]);
+  const renderItem = (item: Category) => {
+    const rowStyle = {
+      backgroundColor: item.color ?? colors[colorSchemeKey].content.accent,
+      minHeight: 48,
+      paddingVertical: 0,
+    };
+    const rowContents = (
+      <>
+        <Text className={className.text.item}>{item.name}</Text>
+        {editMode && (
+          <View className="flex-row">
+            <Sortable.Handle>
+              <View className={className.button.icon}>
+                <IconSymbol size={28} name="reorder" color={colors[colorSchemeKey].surface.sunken} />
+              </View>
+            </Sortable.Handle>
+            <TouchableOpacity onPress={() => handleRemoveLocalCategory(item)} className={className.button.icon}>
+              <IconSymbol size={28} name="delete" color={colors[colorSchemeKey].content.negative} />
+            </TouchableOpacity>
+          </View>
+        )}
+      </>
+    );
 
-  const handleDragEnd = useCallback(({ data }: { data: Category[] }) => {
-    setLocalCategoryIds(data.map((category) => category.id));
-  }, []);
-  const keyExtractor = useCallback((item: Category) => item.id, []);
+    return editMode ? (
+      <View className={className.item} style={rowStyle}>
+        {rowContents}
+      </View>
+    ) : (
+      <TouchableOpacity
+        className={className.item}
+        style={rowStyle}
+        onPress={() => router.push(`/categories/${item.id}`)}
+      >
+        {rowContents}
+      </TouchableOpacity>
+    );
+  };
 
   return (
     <SafeAreaView className={className.container} style={{paddingBottom: insets.bottom + 25}}> 
@@ -101,8 +122,10 @@ const CategoriesTab = () => {
             : className.button.secondary
           } 
           onPress={() => {
-            if(hasChanges) setCategories(localCategories);
-            setLocalCategoryIds(null);
+            if(hasChanges) {
+              setCategories(localCategories);
+              setCategoryDraft({ source: localCategories, value: localCategories });
+            }
             setEditMode(!editMode);
           }
         }>
@@ -110,14 +133,26 @@ const CategoriesTab = () => {
         </TouchableOpacity>
       </CustomHeader>
 
-      <DraggableFlatList
-        data={localCategories}
-        onDragEnd={handleDragEnd}
-        keyExtractor={keyExtractor}
-        renderItem={renderItem}
-        removeClippedSubviews={false}
-        className="rounded-2xl"
-      />
+      <Animated.ScrollView
+        ref={scrollableRef}
+        className="flex-1 rounded-2xl"
+        onLayout={({ nativeEvent }) => setListWidth(nativeEvent.layout.width)}
+      >
+        <Sortable.Flex
+          flexDirection="column"
+          alignItems="stretch"
+          width={listWidth || 'fill'}
+          customHandle
+          scrollableRef={scrollableRef}
+          onDragEnd={({ order }) => updateLocalCategories(order(localCategories))}
+        >
+          {localCategories.map(item => (
+            <View key={item.id} style={{ width: listWidth || '100%' }}>
+              {renderItem(item)}
+            </View>
+          ))}
+        </Sortable.Flex>
+      </Animated.ScrollView>
       <CategoryInputDialog visible={addCategoryModalVisible}
       title="Add Category"
       onCancel = {() => setAddCategoryModalVisible(false)}
