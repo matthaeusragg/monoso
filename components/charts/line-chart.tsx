@@ -1,13 +1,13 @@
 import colors from '@/constants/nativewindColors';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { Circle, DashPathEffect, LinearGradient, Line as SkiaLine, LineProps as SkiaLineProps, Text as SkiaText, matchFont, vec } from '@shopify/react-native-skia';
+import { Circle, DashPathEffect, LinearGradient, Line as SkiaLine, LineProps as SkiaLineProps, Path as SkiaPath, Skia, Text as SkiaText, matchFont, vec } from '@shopify/react-native-skia';
 import React from 'react';
 import { Text, View } from 'react-native';
 import { SharedValue, useDerivedValue } from 'react-native-reanimated';
 import {
-  Area,
   CartesianChart,
   Line,
+  type PointsArray,
   useChartPressState,
   useChartTransformState
 } from 'victory-native';
@@ -39,10 +39,6 @@ export const CustomLineChart = ({
     fontWeight: "normal",
   });
 
-  // guard clause
-  if (!font || !chartData || chartData.length === 0) {
-    return <Text>Loading chart...</Text>;
-  }
   // Press state for interactions/tooltips
   const { state: pressState, isActive } = useChartPressState({ x: "", y: { y1: 0, y2: 0 } });
   // Pan & Zoom state for scrolling
@@ -63,6 +59,13 @@ export const CustomLineChart = ({
   const y2MarkerYPos = useDerivedValue(() => pressState.y.y2.position.value);
 
   const colorSchemeKey = useColorScheme() === 'dark' ? 'dark' : 'light';
+
+  // Keep the fill static while the chart is being initialized. AnimatedPath
+  // can call Skia path interpolation APIs that are not available in every
+  // native development build.
+  if (!font || !chartData || chartData.length === 0) {
+    return <Text>Loading chart...</Text>;
+  }
 
   return (
       <View style={{ width: '100%', height: 300 }}>
@@ -118,18 +121,13 @@ export const CustomLineChart = ({
             return(
             <>
               {/* Dataset 1: Area with Gradient */}
-              <Area
+              <StaticArea
                 points={points.y1}
                 y0={chartBounds.bottom}
-                curveType="linear"
-                animate={{ type: "timing", duration: 300 }}
-              >
-                <LinearGradient
-                  start={vec(0, chartBounds.top)}
-                  end={vec(0, chartBounds.bottom)}
-                  colors={[`${color1}dd`, `${color1}00`]} // Gradient from color to transparent
-                />
-              </Area>
+                color={color1}
+                top={chartBounds.top}
+                bottom={chartBounds.bottom}
+              />
               <Line
                 points={points.y1}
                 color={color1}
@@ -198,6 +196,53 @@ export const CustomLineChart = ({
           )}}
         </CartesianChart>
       </View>
+  );
+};
+
+/**
+ * Draws the linear chart fill directly with Skia, avoiding Victory's Area
+ * helper while we isolate an SDK 58 native runtime failure in its path builder.
+ */
+const StaticArea = ({
+  points,
+  y0,
+  color,
+  top,
+  bottom,
+}: {
+  points: PointsArray;
+  y0: number;
+  color: string;
+  top: number;
+  bottom: number;
+}) => {
+  const path = React.useMemo(() => {
+    const validPoints = points.filter(
+      (point): point is typeof point & { y: number } =>
+        typeof point.y === 'number' && Number.isFinite(point.y)
+    );
+    const builder = Skia.PathBuilder.Make();
+    if (validPoints.length === 0) return builder.build();
+
+    builder.moveTo(validPoints[0].x, validPoints[0].y);
+    for (let index = 1; index < validPoints.length; index += 1) {
+      builder.lineTo(validPoints[index].x, validPoints[index].y);
+    }
+    builder
+      .lineTo(validPoints[validPoints.length - 1].x, y0)
+      .lineTo(validPoints[0].x, y0)
+      .close();
+    return builder.build();
+  }, [points, y0]);
+
+  return (
+    <SkiaPath path={path} style="fill">
+      <LinearGradient
+        start={vec(0, top)}
+        end={vec(0, bottom)}
+        colors={[`${color}dd`, `${color}00`]}
+      />
+    </SkiaPath>
   );
 };
 

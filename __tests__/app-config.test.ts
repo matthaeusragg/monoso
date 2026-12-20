@@ -23,7 +23,7 @@ describe("app variants", () => {
 
     const config = appConfig({ config: baseConfig });
 
-    expect(config.name).toBe("monoso Dev");
+    expect(config.name).toBe("monoso dev");
     expect(config.scheme).toBe("monoso-dev");
     expect(config.android.package).toBe("com.matthaeusragg.monoso.dev");
     expect(config.ios.bundleIdentifier).toBe("com.matthaeusragg.monoso.dev");

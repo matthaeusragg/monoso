@@ -8,7 +8,7 @@ interface Header {
 }
 
 interface SectionListConfig<SectionT, ItemT> {
-  sections: ReadonlyArray<SectionT & { data: ReadonlyArray<ItemT> }>;
+  sections: readonly (SectionT & { data: readonly ItemT[] })[];
   renderItem: (info: {
     item: ItemT;
     index: number;
@@ -21,7 +21,7 @@ interface SectionListConfig<SectionT, ItemT> {
 }
 
 interface FlatListConfig<ItemT> {
-  data: ReadonlyArray<ItemT>;
+  data: readonly ItemT[];
   header?: React.ReactNode;
   renderItem: (info: {
     item: ItemT;

@@ -70,7 +70,8 @@ const DateTimePickerComponent = ({timestamp, setTimestamp} : {timestamp : string
             value={new Date(timestamp)}
             mode="date"
             display="default"
-            onChange={(_, date) => setDate(date)}
+            onValueChange={(_, date) => setDate(date)}
+            onDismiss={() => setShowDatePicker(false)}
           />}
 
           {showTimePicker && 
@@ -78,7 +79,8 @@ const DateTimePickerComponent = ({timestamp, setTimestamp} : {timestamp : string
             value={new Date(timestamp)}
             mode="time"
             display="default"
-            onChange={(_, time) => setTime(time)}
+            onValueChange={(_, time) => setTime(time)}
+            onDismiss={() => setShowTimePicker(false)}
           />}
     </View>
   );

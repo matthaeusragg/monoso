@@ -12,8 +12,8 @@ import { getPeriodsIndexClosestTo, useAnalytics } from '@/context/analytics-cont
 import { useSettings } from '@/context/settings-context';
 import { useTransactions } from '@/context/transaction-context';
 import { categoryValue } from '@/functions/analytics';
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { twMerge } from 'tailwind-merge';
 
@@ -24,6 +24,16 @@ export default function HomeScreen() {
   const router = useRouter();
   const [addTransactionDialogVisible, setAddTransactionDialogVisible] = useState(false);
   const [importTransactionsDialogVisible, setImportTransactionsDialogVisible] = useState(false);
+  const [now, setNow] = useState(Date.now);
+
+  useFocusEffect(
+    useCallback(() => {
+      const updateNow = () => setNow(Date.now());
+      updateNow();
+      const interval = setInterval(updateNow, 60_000);
+      return () => clearInterval(interval);
+    }, [])
+  );
 
   const comparisonFormatter = Intl.NumberFormat('en-GB', {
     signDisplay : "always", 
@@ -78,7 +88,7 @@ export default function HomeScreen() {
       const currentPeriodsIndexMinusOne = getPeriodsIndexClosestTo(periods, new Date()) - 1;
       const {start, end} = getPeriodDates(periods, currentPeriodsIndexMinusOne+1); 
 
-      const periodTimePassedFactor = (start && end) ? Math.min(1, Math.max(0, (Date.now() - start.getTime()) / (end.getTime() - start.getTime()))) : 1;
+      const periodTimePassedFactor = (start && end) ? Math.min(1, Math.max(0, (now - start.getTime()) / (end.getTime() - start.getTime()))) : 1;
 
       // note: the periodsBalanceChange indices are shifted one down compared to the periodsIndex
       const periodsBalanceChange : {amount: number}[] = [];

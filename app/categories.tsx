@@ -3,13 +3,14 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { className } from '@/constants/classNames';
 import colors from '@/constants/nativewindColors';
 import { useRouter } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { Alert, Pressable, Text, TouchableOpacity, useColorScheme, View } from 'react-native';
 import DraggableFlatList from "react-native-draggable-flatlist";
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import CustomHeader from '@/components/elements/custom-header';
 import { useCategories } from '@/context/category-context';
+import { categoriesInDraftOrder } from '@/functions/category-ordering';
 import { isDeepEqual } from '@/functions/handling';
 import { Category } from '@/types/models';
 import { HeaderIconButton } from '@/components/navigation/header-icon-button';
@@ -22,32 +23,29 @@ const CategoriesTab = () => {
   // the globally used categories array
   const { categories, setCategories, addCategory } = useCategories();
   // the categories used on this screen, save globally only upon clicking "Save" or when adding
-  const [localCategories, setLocalCategories] = useState<Category[]>(categories);
-  const [syncedCategories, setSyncedCategories] = useState(categories);
+  const [localCategoryIds, setLocalCategoryIds] = useState<string[] | null>(null);
   const [editMode, setEditMode] = useState(false);
   const [addCategoryModalVisible, setAddCategoryModalVisible] = useState(false);
+  const localCategories = useMemo(() => {
+    return categoriesInDraftOrder(categories, localCategoryIds);
+  }, [categories, localCategoryIds]);
   const hasChanges = useMemo(() => !isDeepEqual(localCategories, categories), [localCategories, categories]);
 
   /**
    * removeCategory but for localCategories
    * @param id the category's id 
    */
-  const removeLocalCategory = (id : string) => {
-    setLocalCategories(prev => [...prev.filter(c => c.id !== id)]);
-  }
-
-
-  // Keep the draft in sync with persisted hydration and category detail edits.
-  if (syncedCategories !== categories) {
-    setSyncedCategories(categories);
-    setLocalCategories(categories);
-  }
+  const removeLocalCategory = useCallback((id : string) => {
+    setLocalCategoryIds((previous) =>
+      (previous ?? categories.map((category) => category.id)).filter((categoryId) => categoryId !== id)
+    );
+  }, [categories]);
 
   /**
    * open an alert modal and run removeLocalCategory(item.id) upon user confirmation
    * @param item The category pending deletion
    */
-  const handleRemoveLocalCategory = (item : Category) => {
+  const handleRemoveLocalCategory = useCallback((item : Category) => {
     Alert.alert(
       "Delete category?",
       `Are you sure you want to delete the category ${item.name}?`,
@@ -56,11 +54,12 @@ const CategoriesTab = () => {
         {text: "Delete", style: "destructive", onPress: () => removeLocalCategory(item.id)}
       ]
     )
-  };
+  }, [removeLocalCategory]);
 
-  const RenderBox = editMode ? View : TouchableOpacity;
-  const renderItem = ({ item, drag, isActive }: { item: Category, drag : any, isActive : any }) => (
-    <RenderBox
+  const renderItem = useCallback(({ item, drag, isActive }: { item: Category, drag : () => void, isActive : boolean }) => {
+    const ItemContainer = editMode ? View : TouchableOpacity;
+    return (
+    <ItemContainer
       className={className.item}
       style={{ backgroundColor: item.color ?? colors[colorSchemeKey].content.accent }}
       onPress={() => router.push(`/categories/${item.id}`)} // if RenderBox is a View, this prop is simply ignored
@@ -76,8 +75,14 @@ const CategoriesTab = () => {
           </TouchableOpacity>
         </View>
       )}
-    </RenderBox>
+    </ItemContainer>
   );
+  }, [editMode, colorSchemeKey, router, handleRemoveLocalCategory]);
+
+  const handleDragEnd = useCallback(({ data }: { data: Category[] }) => {
+    setLocalCategoryIds(data.map((category) => category.id));
+  }, []);
+  const keyExtractor = useCallback((item: Category) => item.id, []);
 
   return (
     <SafeAreaView className={className.container} style={{paddingBottom: insets.bottom + 25}}> 
@@ -97,6 +102,7 @@ const CategoriesTab = () => {
           } 
           onPress={() => {
             if(hasChanges) setCategories(localCategories);
+            setLocalCategoryIds(null);
             setEditMode(!editMode);
           }
         }>
@@ -106,16 +112,16 @@ const CategoriesTab = () => {
 
       <DraggableFlatList
         data={localCategories}
-        onDragEnd={({ data }) => setLocalCategories(data)}
-        keyExtractor={item => item.id}
+        onDragEnd={handleDragEnd}
+        keyExtractor={keyExtractor}
         renderItem={renderItem}
+        removeClippedSubviews={false}
         className="rounded-2xl"
       />
       <CategoryInputDialog visible={addCategoryModalVisible}
       title="Add Category"
       onCancel = {() => setAddCategoryModalVisible(false)}
       onSubmit = {(value : string, color : string) => {
-        // note the useEffect to set localCategories above
         addCategory({ id : Date.now().toString(), name: value.trim(), color : color, keywords: [] });
         setAddCategoryModalVisible(false)
       }}

@@ -26,10 +26,14 @@ interface PeriodValueLineChartGroupProps {
 export const PeriodValueLineChartGroup: React.FC<PeriodValueLineChartGroupProps> = ({
   data,
   periods,
-  lineColor = useColorScheme() === 'dark'? '#60A5FA' : '#2563EB',
-  avgLineColor = useColorScheme() === 'dark'? '#F87171' : '#DC2626',
+  lineColor: providedLineColor,
+  avgLineColor: providedAvgLineColor,
   initialPeriodsToShow = 6,
 }) => {
+  const colorScheme = useColorScheme();
+  const isDarkMode = colorScheme === 'dark';
+  const lineColor = providedLineColor ?? (isDarkMode ? '#60A5FA' : '#2563EB');
+  const avgLineColor = providedAvgLineColor ?? (isDarkMode ? '#F87171' : '#DC2626');
   // Picker state
   const [pickerValue, setPickerValue] = useState<string>(`previous-${initialPeriodsToShow}`);
   // Find index of current period
@@ -41,7 +45,7 @@ export const PeriodValueLineChartGroup: React.FC<PeriodValueLineChartGroupProps>
       options.push({ label: `previous ${i}`, value: `previous-${i}` });
     }
     return options;
-  }, [data.length]);
+  }, [currentIdx]);
 
   // const spacing = Math.max(30,0.85*Dimensions.get('window').width/periodsToShow);
 
@@ -73,7 +77,7 @@ export const PeriodValueLineChartGroup: React.FC<PeriodValueLineChartGroupProps>
           <StyledPicker
             selectedValue={pickerValue}
             onValueChange={setPickerValue}
-            color={colors[useColorScheme() === 'dark' ? 'dark' : 'light'].content.secondary}
+          color={colors[isDarkMode ? 'dark' : 'light'].content.secondary}
           >
             {periodOptions.map(opt => (
               <StyledPicker.Item key={opt.value} label={opt.label} value={opt.value} />
