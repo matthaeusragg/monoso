@@ -4,13 +4,13 @@
     {
       "id": "chart-rendering",
       "title": "Migrate and improve line chart rendering",
-      "status": "merged",
+      "status": "pr-open",
       "feature_branch": "codex/fix-ui-regressions",
       "target_branch": "develop",
       "spec": null,
       "created_at": "2026-12-21",
       "updated_at": "2026-12-21",
-      "summary": "Replace Victory Native and Skia chart rendering with Gifted Charts; use built-in date labels, preserve scrollable line rendering and gradient closure, add long-press value pointers with parent-scroll coordination, and expand spacing for shorter period selections."
+      "summary": "The chart migration and follow-up rendering fixes are included in PR #9."
     },
     {
       "id": "tabs-route-structure",
