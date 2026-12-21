@@ -4,24 +4,24 @@
     {
       "id": "chart-rendering",
       "title": "Migrate and improve line chart rendering",
-      "status": "pr-open",
+      "status": "merged",
       "feature_branch": "codex/fix-ui-regressions",
       "target_branch": "develop",
       "spec": null,
       "created_at": "2026-12-21",
       "updated_at": "2026-12-21",
-      "summary": "The chart migration and follow-up rendering fixes are included in PR #9."
+      "summary": "The chart migration and follow-up rendering fixes were merged in PR #9."
     },
     {
       "id": "tabs-route-structure",
       "title": "Restructure analysis and groups navigation routes",
-      "status": "pr-open",
+      "status": "merged",
       "feature_branch": "codex/fix-ui-regressions",
       "target_branch": "develop",
       "spec": null,
       "created_at": "2026-12-21",
       "updated_at": "2026-12-21",
-      "summary": "Open PR #9: organize the three tabs, move secondary routes into the root stack, use descriptive category routes and one transaction detail route, standardize fixed-header screens, add bottom scroll clearance, and round list endpoints consistently."
+      "summary": "Merged in PR #9: organize the three tabs, move secondary routes into the root stack, use descriptive category routes and one transaction detail route, standardize fixed-header screens, add bottom scroll clearance, and round list endpoints consistently."
     }
   ]
 }
