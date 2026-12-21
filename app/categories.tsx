@@ -5,20 +5,21 @@ import colors from '@/constants/nativewindColors';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, ScrollView, Text, TouchableOpacity, useColorScheme, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useAnimatedRef } from 'react-native-reanimated';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import StandardScreen from '@/components/screens/standard-screen';
 import Sortable from 'react-native-sortables';
 
-import CustomHeader from '@/components/elements/custom-header';
 import { HeaderIconButton } from '@/components/navigation/header-icon-button';
 import { useCategories } from '@/context/category-context';
 import { isDeepEqual } from '@/functions/handling';
+import { getListEdgeRounding } from '@/functions/list-styles';
 import { Category } from '@/types/models';
 
 const CategoriesTab = () => {
   const router = useRouter();
   const colorSchemeKey = useColorScheme() === 'dark' ? 'dark' : 'light';
-  const insets = useSafeAreaInsets(); // used so that I can use manual extra padding to the flatlist so that it does not hide under the tabbar
+  const insets = useSafeAreaInsets();
 
   // the globally used categories array
   const { categories, setCategories, addCategory } = useCategories();
@@ -62,7 +63,8 @@ const CategoriesTab = () => {
     )
   };
 
-  const renderItem = (item: Category) => {
+  const renderItem = (item: Category, index: number) => {
+    const rowRounding = getListEdgeRounding(index, localCategories.length);
     const rowStyle = {
       backgroundColor: item.color ?? colors[colorSchemeKey].content.accent,
       minHeight: 48,
@@ -87,14 +89,14 @@ const CategoriesTab = () => {
     );
 
     return editMode ? (
-      <View className={className.item} style={rowStyle}>
+      <View className={`${className.item} ${rowRounding}`} style={rowStyle}>
         {rowContents}
       </View>
     ) : (
       <TouchableOpacity
-        className={className.item}
+        className={`${className.item} ${rowRounding}`}
         style={rowStyle}
-        onPress={() => router.push(`/categories/${item.id}`)}
+        onPress={() => router.push(`/category-keywords/${item.id}`)}
       >
         {rowContents}
       </TouchableOpacity>
@@ -102,36 +104,29 @@ const CategoriesTab = () => {
   };
 
   return (
-    <SafeAreaView className={className.container} style={{paddingBottom: insets.bottom + 25}}> 
-    {/* manual extra padding for tabbar */}
-      <CustomHeader name="Categories" leading={<HeaderIconButton label="Back" icon="arrow.left" onPress={() => router.back()} />}>
+    <StandardScreen title="Categories" leading={<HeaderIconButton label="Back" icon="arrow.left" onPress={() => router.back()} />} headerActions={
+      <>
         {!editMode && (<TouchableOpacity className={className.button.secondary}
           onPress = {() => setAddCategoryModalVisible(true)}>
-          <Text className="text-5xl text-center text-light-content-primary dark:text-dark-content-primary">
-            {"+"}
-          </Text>
+          <Text className="text-5xl text-center text-light-content-primary dark:text-dark-content-primary">{"+"}</Text>
         </TouchableOpacity>)}
-        <TouchableOpacity 
-          className={
-            hasChanges
-            ? className.button.primary
-            : className.button.secondary
-          } 
+        <TouchableOpacity
+          className={hasChanges ? className.button.primary : className.button.secondary}
           onPress={() => {
             if(hasChanges) {
               setCategories(localCategories);
               setCategoryDraft({ source: localCategories, value: localCategories });
             }
             setEditMode(!editMode);
-          }
-        }>
-            {editMode ? <IconSymbol size={28} name="done" color={ hasChanges ? colors[colorSchemeKey].content.onAccent : colors[colorSchemeKey].content.primary}/> : <IconSymbol size={28} name="edit" color={ colors[colorSchemeKey].content.primary } />}
+          }}>
+          {editMode ? <IconSymbol size={28} name="done" color={ hasChanges ? colors[colorSchemeKey].content.onAccent : colors[colorSchemeKey].content.primary}/> : <IconSymbol size={28} name="edit" color={ colors[colorSchemeKey].content.primary } />}
         </TouchableOpacity>
-      </CustomHeader>
-
+      </>
+    }>
       <Animated.ScrollView
         ref={scrollableRef}
-        className="flex-1 rounded-2xl"
+        className="flex-1"
+        contentContainerStyle={{ paddingBottom: insets.bottom + 25 }}
         onLayout={({ nativeEvent }) => setListWidth(nativeEvent.layout.width)}
       >
         <Sortable.Flex
@@ -142,9 +137,9 @@ const CategoriesTab = () => {
           scrollableRef={scrollableRef}
           onDragEnd={({ order }) => updateLocalCategories(order(localCategories))}
         >
-          {localCategories.map(item => (
+          {localCategories.map((item, index) => (
             <View key={item.id} style={{ width: listWidth || '100%' }}>
-              {renderItem(item)}
+              {renderItem(item, index)}
             </View>
           ))}
         </Sortable.Flex>
@@ -158,7 +153,7 @@ const CategoriesTab = () => {
       }}
       showColorPicker = {true}>
       </CategoryInputDialog>
-    </SafeAreaView>
+    </StandardScreen>
   );
 }
 

@@ -11,6 +11,17 @@
       "created_at": "2026-12-21",
       "updated_at": "2026-12-21",
       "summary": "Replace Victory Native and Skia chart rendering with Gifted Charts; use built-in date labels, preserve scrollable line rendering and gradient closure, add long-press value pointers with parent-scroll coordination, and expand spacing for shorter period selections."
+    },
+    {
+      "id": "tabs-route-structure",
+      "title": "Restructure analysis and groups navigation routes",
+      "status": "ready-for-review",
+      "feature_branch": "codex/fix-ui-regressions",
+      "target_branch": "develop",
+      "spec": null,
+      "created_at": "2026-12-21",
+      "updated_at": "2026-12-21",
+      "summary": "Organize Home, Analysis, and Groups tabs; keep secondary routes in the root stack, share one transaction detail route, and use a fixed-header standard screen shell for every non-tab screen."
     }
   ]
 }

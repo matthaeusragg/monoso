@@ -81,7 +81,6 @@ export default function WrappedTransactionSectionList({ flexibleTransactions, on
           renderSectionHeader: renderSectionHeader,
           keyExtractor: (item) => item.id
         }}
-        className="rounded-2xl"
         {...props}
         />
   );

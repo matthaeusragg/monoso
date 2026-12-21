@@ -144,6 +144,7 @@ export default function HomeScreen() {
         // Main start screen
         : (<>
         <CustomHeader
+          headingSize="heading1"
           name={transactions.length === 0 ? "Welcome to the monoso app! " : "Welcome"}
           leading={<HeaderIconButton label="Account" icon="person.crop.circle" onPress={() => router.push('/account')} />}
         />

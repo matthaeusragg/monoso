@@ -5,22 +5,24 @@ import colors from '@/constants/nativewindColors';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Text, TouchableOpacity, useColorScheme, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import StandardScreen from '@/components/screens/standard-screen';
 
-import CustomHeader from '@/components/elements/custom-header';
 import { useCategories } from '@/context/category-context';
 
 import ColorPicker from '@/components/elements/color-picker';
 import { isDeepEqual } from '@/functions/handling';
+import { getListEdgeRounding } from '@/functions/list-styles';
 import { useConfirmBackNavigation } from '@/hooks/use-confirm-back-navigation';
 import { Category, Keyword } from '@/types/models';
 import { FlashList } from '@shopify/flash-list';
 import { twMerge } from 'tailwind-merge';
 import { HeaderIconButton } from '@/components/navigation/header-icon-button';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const CategoryKeywords = () => {
     const { id } = useLocalSearchParams<{ id?: string }>();
     const router = useRouter();
+    const insets = useSafeAreaInsets();
     const colorSchemeKey = useColorScheme() === 'dark' ? 'dark' : 'light';
     const { categories, setCategories } = useCategories();
     const getThisCategory = () => categories.find(c => c.id === id);
@@ -34,9 +36,7 @@ const CategoryKeywords = () => {
 
     if (!localCategory) {
       return (
-      <SafeAreaView className={className.container}>
-          <CustomHeader name="Category not found" leading={<HeaderIconButton label="Back" icon="arrow.left" onPress={() => router.back()} />} />
-      </SafeAreaView>
+      <StandardScreen headingSize="heading2" title="Category not found" leading={<HeaderIconButton label="Back" icon="arrow.left" onPress={() => router.back()} />} />
       );
     }
 
@@ -57,9 +57,9 @@ const CategoryKeywords = () => {
       setCategories(prev => prev.map(c => (c.id === id ? localCategory : c)));
     }
 
-    const renderItem = ({ item }: { item: Keyword }) => (
+    const renderItem = ({ item, index }: { item: Keyword; index: number }) => (
     <View
-      className="flex-row h-12 items-center justify-between px-3 border-b border-light-outline-default/40 dark:border-dark-outline-default/40"
+      className={`flex-row h-12 items-center justify-between px-3 border-b border-light-outline-default/40 dark:border-dark-outline-default/40 ${getListEdgeRounding(index, localCategory.keywords.length)}`}
       style={{backgroundColor: localCategory.color ?? (colors[colorSchemeKey].content.accent)}}
     >
       <Text className={className.text.item}>{item.word}</Text>
@@ -74,21 +74,17 @@ const CategoryKeywords = () => {
     return (
     <>
     <Stack.Screen options={{title: `${localCategory.name}`}}/>
-    <SafeAreaView className={className.container}>
-        <CustomHeader name="Category keywords" leading={<HeaderIconButton label="Back" icon="arrow.left" onPress={() => confirmBack(() => router.back())} />}>
-          { hasChanges && (<TouchableOpacity 
-            className={hasChanges ? className.button.primary : className.button.secondary} 
-            onPress={() => {
-              if(hasChanges) {
-                saveToGlobalCategories();
-                allowNextNavigation();
-                router.back();
-              }
-            }}
-            >
-            <IconSymbol size={28} name="done" color={ hasChanges ? colors[colorSchemeKey].content.onAccent : colors[colorSchemeKey].content.primary}/>
-          </TouchableOpacity>)}
-      </CustomHeader>
+    <StandardScreen headingSize="heading2" title="Category keywords" leading={<HeaderIconButton label="Back" icon="arrow.left" onPress={() => confirmBack(() => router.back())} />} headerActions={hasChanges ? (
+      <TouchableOpacity
+        className={className.button.primary}
+        onPress={() => {
+          saveToGlobalCategories();
+          allowNextNavigation();
+          router.back();
+        }}>
+        <IconSymbol size={28} name="done" color={colors[colorSchemeKey].content.onAccent}/>
+      </TouchableOpacity>
+    ) : null}>
 
       <View className="mb-5">
         <Text className={twMerge(className.text.heading3,"mb-1")}>Colour</Text>
@@ -114,7 +110,7 @@ const CategoryKeywords = () => {
         data={localCategory.keywords}
         keyExtractor={item => item.id}
         renderItem={renderItem}
-        className="rounded-2xl"
+        contentContainerStyle={{ paddingBottom: insets.bottom + 25 }}
       />
       
       <InputDialog visible={addKeywordModalVisible}
@@ -125,7 +121,7 @@ const CategoryKeywords = () => {
         setAddKeywordModalVisible(false)
       }}>
       </InputDialog>
-    </SafeAreaView>
+    </StandardScreen>
     </>
   );
 }

@@ -29,9 +29,9 @@ const Layout = () => {
         }}
       />
       <Tabs.Screen
-        name="(analysis)"
+        name="analysis"
         options={{
-          title: 'Analyse',
+          title: 'Analysis',
           tabBarIcon: ({ color }) => <IconSymbol size={28} name="bar-chart.fill" color={color} />,
         }}
       />

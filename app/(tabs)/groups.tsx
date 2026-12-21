@@ -10,6 +10,7 @@ export default function GroupsScreen() {
   return (
     <SafeAreaView className={className.container}>
       <CustomHeader
+        headingSize="heading1"
         name="Groups"
         leading={<HeaderIconButton label="Account" icon="person.crop.circle" onPress={() => router.push('/account')} />}
       />
