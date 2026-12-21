@@ -1,5 +1,5 @@
 import WrappedTransactionSectionList from "@/components/containers/wrapped-transaction-section-list";
-import CustomHeader from "@/components/elements/custom-header";
+import StandardScreen from "@/components/screens/standard-screen";
 import CsvUploadModal from "@/components/input-dialogs/csv-upload-dialog";
 import TransactionInputDialog from "@/components/input-dialogs/transaction-input-dialog";
 import { IconSymbol } from "@/components/ui/icon-symbol";
@@ -10,11 +10,12 @@ import { useTransactions } from "@/context/transaction-context";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { Text, TouchableOpacity, useColorScheme } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { HeaderIconButton } from '@/components/navigation/header-icon-button';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function TransactionsTab() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
 
   const [addDialogVisible, setAddDialogVisible] = useState(false);
   const [importModalVisible, setImportModalVisible] = useState(false);
@@ -24,11 +25,8 @@ export default function TransactionsTab() {
   const isDarkMode = useColorScheme() === "dark";
 
   return (
-    <SafeAreaView
-      className={className.container}
-      // style={{ paddingBottom: insets.bottom }}
-    >
-      <CustomHeader name="Transactions" leading={<HeaderIconButton label="Back" icon="arrow.left" onPress={() => router.back()} />}>
+    <StandardScreen title="Transactions" leading={<HeaderIconButton label="Back" icon="arrow.left" onPress={() => router.back()} />} headerActions={
+      <>
         <TouchableOpacity
           className={className.button.secondary}
           onPress={() => setAddDialogVisible(true)}
@@ -44,13 +42,14 @@ export default function TransactionsTab() {
         >
           <IconSymbol size={28} name="import" color={ isDarkMode ? colors.dark.content.primary : colors.light.content.primary}/>
         </TouchableOpacity>
-      </CustomHeader>
-
+      </>
+    }>
       {/** the component below also works as is with a regular TransactionsSectionList */}
       {transactions.length >0 ? (
         <WrappedTransactionSectionList
         flexibleTransactions={transactions.map((tx) => ({transaction: tx}))}
         onPress={(transaction) => router.push(`/transaction/${transaction.id}`)}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 25 }}
         />
       )
         : (
@@ -74,6 +73,6 @@ export default function TransactionsTab() {
           setImportModalVisible(false);
         }}
       />
-    </SafeAreaView>
+    </StandardScreen>
   );
 }

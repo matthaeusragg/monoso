@@ -1,7 +1,7 @@
 import { useTransactions } from "@/context/transaction-context";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 
-import CustomHeader from "@/components/elements/custom-header";
+import StandardScreen from "@/components/screens/standard-screen";
 import TransactionEditor from "@/components/groups/transaction-editor";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { className } from "@/constants/classNames";
@@ -18,7 +18,7 @@ import { HeaderIconButton } from '@/components/navigation/header-icon-button';
 export default function TransactionDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const insets = useSafeAreaInsets(); // used to manually add space for the tabbar for short screens
+  const insets = useSafeAreaInsets();
 
   const { updateTransactions, removeTransaction, getTransaction } = useTransactions();
 
@@ -33,7 +33,13 @@ export default function TransactionDetailsScreen() {
   // intercept router.back()
   const { confirmBack, allowNextNavigation } = useConfirmBackNavigation(hasChanges);
 
-  if (!transaction) return <Text>Transaction not found.</Text>;
+  if (!transaction) {
+    return (
+      <StandardScreen title="Transaction not found" leading={<HeaderIconButton label="Back" icon="arrow.left" onPress={() => router.back()} />}>
+        <Text>Transaction not found.</Text>
+      </StandardScreen>
+    );
+  }
 
   /**
    * open an alert modal and run removeTransaction(item.id) upon user confirmation
@@ -57,8 +63,8 @@ export default function TransactionDetailsScreen() {
   return (
     <>
     <Stack.Screen options={{title: `${transaction.name}`}}/>
-    <KeyboardAwareScrollView className="flex-1 px-4 bg-light-surface-main dark:bg-dark-surface-main" style={{paddingTop: insets.top}}>
-      <CustomHeader name="Transaction Details" leading={<HeaderIconButton label="Back" icon="arrow.left" onPress={() => confirmBack(() => router.back())} />}>
+    <StandardScreen title="Transaction Details" leading={<HeaderIconButton label="Back" icon="arrow.left" onPress={() => confirmBack(() => router.back())} />} headerActions={
+      <>
         <TouchableOpacity
           className={className.button.secondary}
           onPress={() => {
@@ -95,10 +101,12 @@ export default function TransactionDetailsScreen() {
             color={ colors[colorSchemeKey].content.primary}
           />
         </TouchableOpacity>
-      </CustomHeader>
-
-      <TransactionEditor style={{paddingBottom: insets.bottom+25}} transaction={transaction} setTransaction={setTransaction}/>
-    </KeyboardAwareScrollView>
+      </>
+    }>
+      <KeyboardAwareScrollView className="flex-1">
+        <TransactionEditor style={{paddingBottom: insets.bottom+25}} transaction={transaction} setTransaction={setTransaction}/>
+      </KeyboardAwareScrollView>
+    </StandardScreen>
     </>
   );
 }

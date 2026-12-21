@@ -68,6 +68,16 @@ export const PeriodValueLineChartGroup: React.FC<PeriodValueLineChartGroupProps>
     }));
   }, [data, pickerValue, currentIdx]);
 
+  if (chartData.length <= 1) {
+    return (
+      <View className="p-4 mb-3 bg-light-surface-elevated dark:bg-dark-surface-elevated rounded-xl items-center justify-center">
+        <Text className="text-light-content-secondary dark:text-dark-content-secondary text-center">
+          More period data is needed to show a chart.
+        </Text>
+      </View>
+    );
+  }
+
   return (
     <View className="p-4 bg-light-surface-elevated dark:bg-dark-surface-elevated rounded-xl">
       {/* Number of periods Picker */}

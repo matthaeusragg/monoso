@@ -66,6 +66,7 @@ export default function AnalysisTab () {
     <SafeAreaView className={className.container}> 
     {/* manual extra padding for tabbar */}
       <CustomHeader
+        headingSize="heading1"
         name="Analysis"
         leading={<HeaderIconButton label="Account" icon="person.crop.circle" onPress={() => router.push('/account')} />}
       >

@@ -28,7 +28,7 @@ export const DonutChart: React.FC<DonutChartProps> = ({
 
   const handleSlicePress = (item: AnalyticsCategory) => {
     if (item.id) {
-      router.push(`/category/${item.id}`);
+      router.push(`/category-analysis/${item.id}`);
     }
   };
 
