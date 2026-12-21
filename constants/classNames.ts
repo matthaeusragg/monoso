@@ -1,9 +1,11 @@
 const textinput = "border rounded-xl my-2 text-light-content-primary dark:text-dark-content-primary border-light-content-primary dark:border-dark-content-primary"
-const button = "mx-1 p-2 rounded-lg items-center justify-center"
+const button = "mx-1 min-w-[48px] h-12 px-3 rounded-xl items-center justify-center"
+const secondaryButton = `${button} bg-light-surface-sunken dark:bg-dark-surface-elevated border border-light-outline-default/60 dark:border-dark-outline-default/70 shadow-sm`
 
 export const className = {
-  container: "flex-1 p-4",
-  header: "flex-row min-h-[50px] items-center justify-between mb-4",
+  container: "flex-1 p-4 bg-light-surface-main dark:bg-dark-surface-main",
+  header: "flex-row min-h-[52px] items-center justify-between mb-4",
+  card: "bg-light-surface-elevated dark:bg-dark-surface-elevated rounded-2xl shadow-md border border-light-outline-default dark:border-dark-outline-default",
   item: "flex-row min-h-[45px] items-center justify-between px-3 py-2 border-b",
   text: {
     heading1: "text-3xl font-bold text-light-content-accent dark:text-dark-content-accent",
@@ -26,9 +28,9 @@ export const className = {
   button: {
     submit: `flex-1 ${button}`,
     cancel: `flex-1 ${button}`,
-    primary: "flex min-w-[55px] min-h-[45px] rounded-lg ml-3 shadow-md items-center justify-center bg-light-content-accent dark:bg-dark-content-accent",
-    secondary: "flex min-w-[55px] min-h-[45px] rounded-lg ml-3 shadow-md items-center justify-center bg-light-surface-elevated dark:bg-dark-surface-elevated",
-    icon: "ml-5",
+    primary: `flex ${button} ml-2 bg-light-content-accent dark:bg-dark-content-accent border border-light-outline-default/40 dark:border-dark-outline-default/60 shadow-sm`,
+    secondary: `flex ${secondaryButton} ml-2`,
+    icon: "min-w-[48px] min-h-[48px] items-center justify-center rounded-xl",
     end: `${button}`
   },
 };

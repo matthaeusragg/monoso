@@ -24,12 +24,16 @@ export function getPeriodDates(periods: Date[], index: number) {
 }
 
 export function PeriodNavigator({
-  periods = useAnalytics().periods,
-  index = useAnalytics().periodsIndex,
-  onChange = useAnalytics().setPeriodsIndex,
+  periods: providedPeriods,
+  index: providedIndex,
+  onChange: providedOnChange,
   formatLabel = (start, end) =>
     `${start ? start.toDateString() : ""} – ${end ? end.toDateString() : ""}`,
 }: PeriodNavigatorProps) {
+  const analytics = useAnalytics();
+  const periods = providedPeriods ?? analytics.periods;
+  const index = providedIndex ?? analytics.periodsIndex;
+  const onChange = providedOnChange ?? analytics.setPeriodsIndex;
   const isDarkMode = useColorScheme() === 'dark';
   const hasPrev = index > 1;
   const hasNext = index < periods.length - 1;

@@ -4,7 +4,7 @@ import { useSettings } from '@/context/settings-context';
 import { AnalyticsCategory } from '@/types/models';
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { Text, TouchableOpacity, useColorScheme, View } from 'react-native';
+import { Text, TouchableOpacity, useColorScheme, useWindowDimensions, View } from 'react-native';
 import { PieChart } from 'react-native-gifted-charts';
 import { twMerge } from 'tailwind-merge';
 
@@ -21,12 +21,14 @@ export const DonutChart: React.FC<DonutChartProps> = ({
 }) => {
   const router = useRouter();
   const isDarkMode = useColorScheme() === 'dark';
+  const { width } = useWindowDimensions();
+  const radius = Math.min(120, Math.max(72, (width - 72) / 2));
 
   const { settings } = useSettings();
 
   const handleSlicePress = (item: AnalyticsCategory) => {
     if (item.id) {
-      router.push(`/category/${item.id}`);
+      router.push(`/category-analysis/${item.id}`);
     }
   };
 
@@ -40,13 +42,13 @@ export const DonutChart: React.FC<DonutChartProps> = ({
   const total = data.reduce((sum, item) => sum + item.value, 0);
 
   return (
-    <View className="items-center justify-center p-4">
+    <View className={`${className.card} w-full items-center justify-center p-4`}>
       <PieChart
         data={chartData}
         donut
-        radius={120}
-        innerRadius={70}
-        innerCircleColor={isDarkMode ? colors.dark.surface.main : colors.light.surface.main}
+        radius={radius}
+        innerRadius={radius * 0.58}
+        innerCircleColor={isDarkMode ? colors.dark.surface.elevated : colors.light.surface.elevated}
         centerLabelComponent={() => (
           <View className="items-center justify-center">
             <Text className={className.text.heading2}>
@@ -56,7 +58,7 @@ export const DonutChart: React.FC<DonutChartProps> = ({
           </View>
         )}
         strokeWidth={2}
-        strokeColor={isDarkMode ? colors.dark.surface.main : colors.light.surface.main}
+        strokeColor={isDarkMode ? colors.dark.surface.elevated : colors.light.surface.elevated}
       />
 
       {/* Legend */}
@@ -87,6 +89,9 @@ export const DonutChart: React.FC<DonutChartProps> = ({
           </TouchableOpacity>
         ))}
       </View>
+      <Text className={`${className.text.footnote} mt-3 w-full px-4`}>
+        Note: Categories whose value is zero are not displayed
+      </Text>
     </View>
   );
 };

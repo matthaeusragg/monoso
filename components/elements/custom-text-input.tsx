@@ -3,7 +3,7 @@ import colors from "@/constants/nativewindColors";
 import { useRef, useState } from "react";
 import { TextInput, TextInputProps, TouchableOpacity, useColorScheme, View } from "react-native";
 
-interface CustomTextInputProps extends TextInputProps {}
+type CustomTextInputProps = TextInputProps;
 
 export default function CustomTextInput({ value, onChangeText, ...props }: CustomTextInputProps) {
   const isDark = useColorScheme() === "dark";

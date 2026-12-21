@@ -47,3 +47,7 @@ app-example
 
 # base images
 assets/images/base*
+.neon
+
+# app builds
+*.apk
