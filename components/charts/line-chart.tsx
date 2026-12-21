@@ -53,13 +53,6 @@ export const CustomLineChart = ({
 
   if (!chartData.length) return null;
 
-  // Keep the fill static while the chart is being initialized. AnimatedPath
-  // can call Skia path interpolation APIs that are not available in every
-  // native development build.
-  if (!font || !chartData || chartData.length === 0) {
-    return <Text>Loading chart...</Text>;
-  }
-
   return (
     <View style={{ width: '100%', height: chartContainerHeight }}>
       <LineChart

@@ -3,18 +3,17 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { className } from '@/constants/classNames';
 import colors from '@/constants/nativewindColors';
 import { useRouter } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Alert, ScrollView, Text, TouchableOpacity, useColorScheme, View } from 'react-native';
 import Animated, { useAnimatedRef } from 'react-native-reanimated';
-import Sortable from 'react-native-sortables';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import Sortable from 'react-native-sortables';
 
 import CustomHeader from '@/components/elements/custom-header';
+import { HeaderIconButton } from '@/components/navigation/header-icon-button';
 import { useCategories } from '@/context/category-context';
-import { categoriesInDraftOrder } from '@/functions/category-ordering';
 import { isDeepEqual } from '@/functions/handling';
 import { Category } from '@/types/models';
-import { HeaderIconButton } from '@/components/navigation/header-icon-button';
 
 const CategoriesTab = () => {
   const router = useRouter();
@@ -30,9 +29,6 @@ const CategoriesTab = () => {
   const localCategories = categoryDraft.source === categories ? categoryDraft.value : categories;
   const [editMode, setEditMode] = useState(false);
   const [addCategoryModalVisible, setAddCategoryModalVisible] = useState(false);
-  const localCategories = useMemo(() => {
-    return categoriesInDraftOrder(categories, localCategoryIds);
-  }, [categories, localCategoryIds]);
   const hasChanges = useMemo(() => !isDeepEqual(localCategories, categories), [localCategories, categories]);
 
   /**
@@ -55,7 +51,7 @@ const CategoriesTab = () => {
    * open an alert modal and run removeLocalCategory(item.id) upon user confirmation
    * @param item The category pending deletion
    */
-  const handleRemoveLocalCategory = useCallback((item : Category) => {
+  const handleRemoveLocalCategory = (item: Category) => {
     Alert.alert(
       "Delete category?",
       `Are you sure you want to delete the category ${item.name}?`,
@@ -64,7 +60,7 @@ const CategoriesTab = () => {
         {text: "Delete", style: "destructive", onPress: () => removeLocalCategory(item.id)}
       ]
     )
-  }, [removeLocalCategory]);
+  };
 
   const renderItem = (item: Category) => {
     const rowStyle = {
