@@ -6,7 +6,7 @@ import { validateTransaction } from "@/functions/handling";
 import { isExistingTransaction } from "@/functions/mergeTransactions";
 import { SelectableTransaction } from "@/types/models";
 import * as DocumentPicker from "expo-document-picker";
-import React, { useState } from "react";
+import { useState } from "react";
 import { Text, TouchableOpacity } from "react-native";
 import { twMerge } from "tailwind-merge";
 import TransactionPreviewTable from "../elements/data-table/transaction-preview-table";
@@ -96,7 +96,7 @@ export default function CsvUploadModal({ visible, onCancel, onImport } : {visibl
 
           <TouchableOpacity
             onPress={pickFile}
-            className={twMerge(className.button.primary, "py-4 mb-3")}
+            className={twMerge(className.button.primary, "py-4 mb-3 h-fit")}
           >
             <Text className={className.text.onAccent}>{!fileName ? "Select CSV File" : "Change CSV File"} </Text>
           </TouchableOpacity>

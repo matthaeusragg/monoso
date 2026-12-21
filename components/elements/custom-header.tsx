@@ -1,16 +1,21 @@
 import { className } from '@/constants/classNames';
-import React, { PropsWithChildren } from 'react';
+import { PropsWithChildren, ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
 type HeaderProps = PropsWithChildren<{
     name? : string;
+    leading?: ReactNode;
+    headingSize?: 'heading1' | 'heading2';
 }>
 
-const CustomHeader = ({ children, name} : HeaderProps) => {
+const CustomHeader = ({ children, name, leading, headingSize = 'heading2'} : HeaderProps) => {
   return (
     <View className={className.header}>
-        <Text className={className.text.heading1}>{name}</Text>
-        <View className="flex-row mb-1">
+        <View className="flex-row items-center flex-1 min-w-0">
+          {leading && <View className="mr-3">{leading}</View>}
+          <Text className={`${className.text[headingSize]} flex-1`} numberOfLines={1}>{name}</Text>
+        </View>
+        <View className="flex-row items-center ml-2">
           {children}
         </View>
       </View>

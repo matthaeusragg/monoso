@@ -6,13 +6,18 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import colors from '@/constants/nativewindColors';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
-const _layout = () => {
+const Layout = () => {
   const colorScheme = useColorScheme();
 
   return (
     <Tabs
       screenOptions={{
         tabBarActiveTintColor: colors[colorScheme ?? 'light'].content.accent,
+        tabBarInactiveTintColor: colors[colorScheme ?? 'light'].content.tertiary,
+        tabBarStyle: {
+          backgroundColor: colors[colorScheme ?? 'light'].theme.card,
+          borderTopColor: colors[colorScheme ?? 'light'].theme.border,
+        },
         headerShown: false,
         tabBarButton: HapticTab,
       }}>
@@ -24,28 +29,21 @@ const _layout = () => {
         }}
       />
       <Tabs.Screen
-        name="(analysis)"
+        name="analysis"
         options={{
-          title: 'Analyse',
+          title: 'Analysis',
           tabBarIcon: ({ color }) => <IconSymbol size={28} name="bar-chart.fill" color={color} />,
         }}
       />
       <Tabs.Screen
-        name="(transactions)"
+        name="groups"
         options={{
-          title: 'Transactions',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="list.fill" color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="(categories)"
-        options={{
-          title: 'Customize',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="pie-chart.fill" color={color} />,
+          title: 'Groups',
+          tabBarIcon: ({ color }) => <IconSymbol size={28} name="person.3.fill" color={color} />,
         }}
       />
     </Tabs>
   );
 }
 
-export default _layout;
+export default Layout;

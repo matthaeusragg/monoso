@@ -36,7 +36,7 @@ export default function RecentTransactionsList({numberOfTransactions=3, ...props
     )};
 
 
-    const data = transactions
+    const data = [...transactions]
         .sort((a,b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
         .slice(0,numberOfTransactions);
 

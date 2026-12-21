@@ -1,5 +1,4 @@
 import { CATEGORY_COLORS } from "@/constants/categoryColors";
-import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useState } from "react";
 import { ScrollView, TouchableOpacity, View } from "react-native";
 
@@ -11,7 +10,6 @@ interface ColorPickerProps {
 export default function ColorPicker({ selectedColor, onSelectColor }: ColorPickerProps) {
   const [currentColor, setCurrentColor] = useState(selectedColor || undefined);
 
-  const isDarkMode = useColorScheme() === "dark";
   const handleSelect = (color: string) => {
     setCurrentColor(color);
     onSelectColor(color);

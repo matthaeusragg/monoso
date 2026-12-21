@@ -45,9 +45,28 @@ export default function TransactionEditor({ transaction, setTransaction, ...prop
   const amountRegexReplacer = /(?<=\..*)\.|[^0-9.]/g; // this regex matches all non-digit characters except for the first "."
 
   useEffect(() => {
-    handleChange("amount", setAmountSign(transaction.amount, selected));
-    if(transaction.analysis_amount != null) handleChange("analysis_amount", setAmountSign(transaction.analysis_amount, selected));
-  }, [selected])
+    const amount = setAmountSign(transaction.amount, selected);
+    const analysisAmount = transaction.analysis_amount == null
+      ? undefined
+      : setAmountSign(transaction.analysis_amount, selected);
+
+    setTransaction((previous) => {
+      const amountChanged = previous.amount !== amount;
+      const analysisAmountChanged = analysisAmount !== undefined && previous.analysis_amount !== analysisAmount;
+      if (!amountChanged && !analysisAmountChanged) return previous;
+
+      const next = {
+        ...previous,
+        amount,
+        ...(analysisAmount !== undefined ? { analysis_amount: analysisAmount } : {}),
+      };
+      if (next.category_id === "automatic") {
+        const matched = matchedCategory(next, categories);
+        if (matched) next.category_id = matched;
+      }
+      return next;
+    });
+  }, [selected, transaction.amount, transaction.analysis_amount, setTransaction, matchedCategory, categories]);
 
   /**
    * 

@@ -7,13 +7,15 @@ interface StyledPickerProps extends PickerProps {
   color?: string;
 }
 
-const StyledPicker = ({children, color = colors[useColorScheme() === 'dark' ? 'dark' : 'light'].content.primary, ...props}  : StyledPickerProps) => {
+const StyledPicker = ({children, color, ...props}  : StyledPickerProps) => {
+  const colorScheme = useColorScheme();
+  const pickerColor = color ?? colors[colorScheme === 'dark' ? 'dark' : 'light'].content.primary;
   return (
     <Picker
         style={{
-            color: color,
+            color: pickerColor,
         }}
-        dropdownIconColor={color}
+        dropdownIconColor={pickerColor}
         {...props}
       >
         {children}
