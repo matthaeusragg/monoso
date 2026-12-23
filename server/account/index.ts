@@ -44,6 +44,7 @@ function userFrom(value: { user?: AccountUser } | null): AccountUser {
 
 async function session(cookie?: string) {
   if (!cookie) return userFrom(null);
+  // Resolve the session with Neon on each request so revoked sessions stop working immediately.
   const response = await auth('get-session?disableCookieCache=true', undefined, cookie);
   if (!response.ok && response.status !== 401) throw new RequestError(503, 'Couldn’t check your session. Try again.');
   return userFrom(response.ok ? await response.json() : null);
@@ -108,6 +109,7 @@ async function withAccount<T>(id: string, action: (db: PoolClient) => Promise<T>
 async function accountData(user: AccountUser, incoming?: { dataset: Dataset; operation: string; source: string }) {
   if (!user.emailVerified) throw new RequestError(403, 'Confirm your email to access account data.');
   return withAccount(user.id, async db => {
+    // Serialize writes per account so concurrent retries cannot replace one another.
     const pending = await db.query('SELECT 1 FROM monoso.deletions WHERE user_id = $1', [user.id]);
     if (pending.rowCount) throw new RequestError(409, 'Account deletion is pending.');
     const data = await db.query('SELECT dataset FROM monoso.datasets WHERE user_id = $1', [user.id]);
@@ -118,6 +120,7 @@ async function accountData(user: AccountUser, incoming?: { dataset: Dataset; ope
       'INSERT INTO monoso.imports (user_id, operation) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING operation',
       [user.id, incoming.operation],
     );
+    // A prior success may have lost its response. Return current data without replaying it.
     if (!inserted.rowCount) return existing ?? emptyDataset;
     const merged = importDataset(existing, incoming.dataset, incoming.source);
     await db.query(

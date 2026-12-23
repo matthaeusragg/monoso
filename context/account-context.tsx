@@ -17,6 +17,7 @@ type LocalData = {
 };
 
 async function loadLocal(): Promise<LocalData> {
+  // Move older installs into one atomic storage record before account mode is available.
   const saved = await AsyncStorage.getItem(storageKey);
   if (saved) {
     await AsyncStorage.multiRemove([...legacyKeys]);
@@ -33,6 +34,7 @@ async function loadLocal(): Promise<LocalData> {
 }
 
 function withCloudData(account: NonNullable<LocalData['account']>, user: AccountUser, remote: Dataset) {
+  // Merge offline first-run edits when an existing server dataset becomes available.
   const merged = account.dirty && !account.cloudLoaded && !sameData(remote, emptyDataset)
     ? importDataset(remote, account.dataset, randomUUID())
     : account.dirty ? account.dataset : remote;
@@ -167,6 +169,7 @@ function useAccountState() {
     const saved: SavedSession = { token: credentials.token, accountId: credentials.user.id, activationId: randomUUID() };
     let cloud = emptyDataset;
     if (choice === 'import') {
+      // Persist both IDs before upload so a retry can safely resume the same import.
       const operation = current.importOperation ?? randomUUID();
       const source = current.guestSource ?? randomUUID();
       await commit({ ...current, importOperation: operation, guestSource: source });
