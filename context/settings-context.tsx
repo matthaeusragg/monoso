@@ -1,6 +1,6 @@
 import { Settings } from "@/types/models";
 import { createContext, useContext } from "react";
-import { useAsyncStorageState } from "../hooks/use-async-storage-state";
+import { useExpenseData } from "./account-context";
 
 
 type SettingsContextType = {
@@ -18,13 +18,10 @@ type SettingsContextType = {
 
 const SettingsContext = createContext<SettingsContextType | null>(null);
 
-import default_settings from '@/data/default_settings.json';
-const DEFAULT_SETTINGS : Settings = default_settings.settings as Settings; // as Settings is necessary to assert that periodLength is of the correct type
-const settingsKey = "settings";
 
 export function SettingsProvider({ children } : {children : React.ReactNode}) {
   const [settings, setSettings, settingsHydrated] =
-    useAsyncStorageState<Settings>(settingsKey, DEFAULT_SETTINGS);
+    useExpenseData("settings");
 
   const setStartDate = (isostring : string) => {
     setSettings(prev => ({...prev, startDate: isostring}));

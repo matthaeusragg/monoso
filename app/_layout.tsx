@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import 'react-native-reanimated';
 
 import { AnalyticsProvider } from '@/context/analytics-context';
+import { AccountProvider } from '@/context/account-context';
 import { CategoryProvider } from '@/context/category-context';
 import { SettingsProvider } from '@/context/settings-context';
 import { TransactionProvider } from '@/context/transaction-context';
@@ -30,6 +31,7 @@ function RootLayout() {
 
   return (
     <KeyboardProvider>
+      <AccountProvider>
       <CategoryProvider>
         <TransactionProvider>
           <SettingsProvider>
@@ -50,6 +52,7 @@ function RootLayout() {
       </SettingsProvider>
       </TransactionProvider>
       </CategoryProvider>
+      </AccountProvider>
       </KeyboardProvider>
   );
 }

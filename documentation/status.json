@@ -2,6 +2,17 @@
   "version": 1,
   "features": [
     {
+      "id": "account-creation-sign-in",
+      "title": "Account creation and email sign-in",
+      "status": "ready-for-review",
+      "feature_branch": "feature/account-creation-sign-in",
+      "target_branch": "develop",
+      "spec": "documentation/feature/account-creation-sign-in.md",
+      "created_at": "2026-12-04",
+      "updated_at": "2026-12-22",
+      "summary": "Implemented account flows, guest import, and account deletion. Automated, browser, and isolated Neon checks passed. Android development APK built and installed. Live Mailtrap, full native flows, and Closed Testing verification are pending."
+    },
+    {
       "id": "chart-rendering",
       "title": "Migrate and improve line chart rendering",
       "status": "merged",

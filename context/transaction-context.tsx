@@ -1,6 +1,6 @@
 import { Category, Transaction } from "@/types/models";
 import { createContext, useContext, useEffect } from "react";
-import { useAsyncStorageState } from "../hooks/use-async-storage-state";
+import { useExpenseData } from "./account-context";
 
 type TransactionContextType = {
   transactions: Transaction[];
@@ -15,14 +15,11 @@ type TransactionContextType = {
 
 const TransactionContext = createContext<TransactionContextType | null>(null);
 
-import default_transactions from '@/data/default_transactions.json';
 import { useCategories } from "./category-context";
-const DEFAULT_TRANSACTIONS = default_transactions.transactions;
-const transactionsKey = "transactions";
 
 export function TransactionProvider({ children } : {children : React.ReactNode}) {
   const [transactions, setTransactions, transactionsHydrated] =
-    useAsyncStorageState<Transaction[]>(transactionsKey, DEFAULT_TRANSACTIONS);
+    useExpenseData("transactions");
 
   const {categories} = useCategories();
   const addTransactions = (transactions : Transaction | Transaction[]) => {
