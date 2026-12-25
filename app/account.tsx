@@ -1,11 +1,13 @@
 import StandardScreen from '@/components/screens/standard-screen';
 import { HeaderIconButton } from '@/components/navigation/header-icon-button';
+import { IconSymbol } from '@/components/ui/icon-symbol';
 import { className } from '@/constants/classNames';
+import colors from '@/constants/nativewindColors';
 import { useAccount } from '@/context/account-context';
 import { validatePassword } from '@/services/account/api';
 import { usePreventRemove, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, Text, TextInput, TouchableOpacity, View, useColorScheme } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type Form = 'menu' | 'sign-up' | 'sign-in' | 'request-reset' | 'reset' | 'verify' | 'delete';
@@ -14,9 +16,11 @@ export default function AccountScreen() {
   const account = useAccount();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const [form, setForm] = useState<Form>('menu');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -33,6 +37,7 @@ export default function AccountScreen() {
 
   function changeForm(next: Form) {
     setPassword('');
+    setShowPassword(false);
     setCode('');
     setError('');
     setMessage('');
@@ -65,16 +70,32 @@ export default function AccountScreen() {
     placeholder="Email address" inputMode="email" autoComplete="email" autoCapitalize="none"
     editable={!account.busy && form !== 'reset'} value={email} onChangeText={setEmail} />;
   const passwordField = (label: string, isNew = false) => (
-    <TextInput className={className.input.textinput} accessibilityLabel={label} placeholder={label}
-      autoCapitalize="none" secureTextEntry autoComplete={isNew ? 'new-password' : 'current-password'}
-      editable={!account.busy} value={password} onChangeText={setPassword} />
+    <View className="relative justify-center">
+      <TextInput className={`${className.input.textinput} pr-14`} accessibilityLabel={label} placeholder={label}
+        autoCapitalize="none" autoCorrect={false} secureTextEntry={!showPassword}
+        autoComplete={isNew ? 'new-password' : 'current-password'}
+        editable={!account.busy} value={password} onChangeText={setPassword} />
+      <TouchableOpacity className={`${className.button.icon} absolute right-0`} accessibilityRole="button"
+        accessibilityLabel={showPassword ? 'Hide password' : 'Show password'} disabled={account.busy}
+        onPress={() => setShowPassword(visible => !visible)}>
+        <IconSymbol name={showPassword ? 'eye.slash' : 'eye'} color={colors[scheme].content.primary} />
+      </TouchableOpacity>
+    </View>
   );
   const codeField = <TextInput className={className.input.textinput} accessibilityLabel="Six-digit code"
     placeholder="Six-digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
     editable={!account.busy} value={code} onChangeText={setCode} />;
 
+  async function sendVerificationCode() {
+    if (await account.sendVerification()) {
+      setCode('');
+      setMessage('Check your email and use the code from the latest confirmation email.');
+    }
+  }
+
   function beginVerification() {
     changeForm('verify');
+    void submit(sendVerificationCode);
   }
 
   function signOut() {
@@ -107,10 +128,7 @@ export default function AccountScreen() {
     if (form === 'verify' && (account.user || account.pending)) {
       return <>
         {paragraph(`Confirm ${(account.pending ?? account.user)?.email} to access cloud expense data.`)}
-        {button('Send confirmation code', () => void submit(async () => {
-          await account.sendVerification();
-          setMessage('Check your email for the confirmation code.');
-        }))}
+        {button('Resend confirmation code', () => void submit(sendVerificationCode))}
         {codeField}
         {button('Confirm email', () => void submit(async () => {
           await account.verify(code);

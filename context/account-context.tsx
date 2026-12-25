@@ -232,7 +232,9 @@ function useAccountState() {
   function sendVerification() {
     return run(async () => {
       const token = pending?.token ?? session?.token;
-      if (token) await api.sendVerification(token);
+      if (!token) throw new Error('Your session has ended. Sign in again.');
+      await api.sendVerification(token);
+      return true;
     });
   }
 
