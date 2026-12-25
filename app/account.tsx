@@ -67,13 +67,14 @@ export default function AccountScreen() {
 
   const paragraph = (value: string) => <Text className={className.text.paragraph}>{value}</Text>;
   const emailField = <TextInput className={className.input.textinput} accessibilityLabel="Email address"
-    placeholder="Email address" inputMode="email" autoComplete="email" autoCapitalize="none"
+    placeholder="Email address" inputMode="email" autoCapitalize="none"
+    autoComplete={form === 'request-reset' ? 'email' : 'username'} importantForAutofill="yes"
     editable={!account.busy && form !== 'reset'} value={email} onChangeText={setEmail} />;
   const passwordField = (label: string, isNew = false) => (
     <View className="relative justify-center">
       <TextInput className={`${className.input.textinput} pr-14`} accessibilityLabel={label} placeholder={label}
         autoCapitalize="none" autoCorrect={false} secureTextEntry={!showPassword}
-        autoComplete={isNew ? 'new-password' : 'current-password'}
+        autoComplete={isNew ? 'new-password' : 'current-password'} importantForAutofill="yes"
         editable={!account.busy} value={password} onChangeText={setPassword} />
       <TouchableOpacity className={`${className.button.icon} absolute right-0`} accessibilityRole="button"
         accessibilityLabel={showPassword ? 'Hide password' : 'Show password'} disabled={account.busy}
