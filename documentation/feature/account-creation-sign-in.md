@@ -23,9 +23,12 @@
 - The user can open an account screen and choose create account or sign in with email and password.
 - A user can create an account and sign in with valid email/password credentials without receiving or responding to an activation email. The app shows actionable validation and provider errors. A signed-in session survives restart using secure storage.
 - A password reset request shows the same confirmation for registered and unknown addresses. The user can set a replacement password with a valid recovery code. A successful reset invalidates existing sessions and the old password.
+- A signed-in user can request an email code and change their password; after a successful change the app clears the revoked local session and asks them to sign in again.
+- The confirmation-code resend button enforces a 30-second cooldown after sending a code.
 - Network failures, invalid credentials, invalid or expired recovery codes, and provider errors leave the app usable locally and display a recoverable message.
 - On Neon `develop`, verification and password reset emails arrive at the designated development test address.
 - If guest data exists, account creation/sign-in cannot complete until the user chooses to sync it to the account or permanently delete it; cancel leaves the user signed out with guest data intact.
+- If guest data exists and the account email is unverified, email verification appears before the guest-data choice. The choice appears once, after verification.
 - A successful sync imports the complete guest dataset without overwriting existing account records. Retries after network/provider failure do not duplicate imported records; guest data is removed only after server confirmation.
 - A signed-in user with an unconfirmed email must confirm that address before cloud expense data can be imported or accessed. Canceling confirmation during import leaves the guest data intact.
 - Choosing permanent deletion clears the guest dataset before account activation and clearly warns that the deletion cannot be undone.

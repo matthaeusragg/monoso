@@ -10,7 +10,7 @@
       "spec": "documentation/feature/account-creation-sign-in.md",
       "created_at": "2026-12-04",
       "updated_at": "2026-12-25",
-      "summary": "Implemented account flows, guest import, account deletion, and native credential autofill hints. Adding expiry wording to verification emails requires custom delivery. Inbox delivery confirmation, native autofill and account flow checks, and Closed Testing verification are pending."
+      "summary": "Added signed-in password changes with session clearing, a 30-second confirmation-code resend cooldown, matching primary button typography, and a single guest-data choice after email verification. Automated checks pass; native flow and inbox delivery remain rollout checks."
     },
     {
       "id": "chart-rendering",

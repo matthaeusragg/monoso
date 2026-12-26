@@ -6,11 +6,11 @@ import colors from '@/constants/nativewindColors';
 import { useAccount } from '@/context/account-context';
 import { validatePassword } from '@/services/account/api';
 import { usePreventRemove, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, Text, TextInput, TouchableOpacity, View, useColorScheme } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-type Form = 'menu' | 'sign-up' | 'sign-in' | 'request-reset' | 'reset' | 'verify' | 'delete';
+type Form = 'menu' | 'sign-up' | 'sign-in' | 'request-reset' | 'reset' | 'change-password' | 'verify' | 'delete';
 
 export default function AccountScreen() {
   const account = useAccount();
@@ -24,6 +24,17 @@ export default function AccountScreen() {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [resendSeconds, setResendSeconds] = useState(0);
+  const [passwordCodeSent, setPasswordCodeSent] = useState(false);
+  const resendCooldownActive = resendSeconds > 0;
+
+  useEffect(() => {
+    if (!resendCooldownActive) return;
+    const timer = setInterval(() => setResendSeconds(seconds => {
+      return seconds <= 1 ? 0 : seconds - 1;
+    }), 1000);
+    return () => clearInterval(timer);
+  }, [resendCooldownActive]);
 
   usePreventRemove(account.busy || !!account.pending, ({ repeat }) => {
     if (account.busy) return;
@@ -39,6 +50,7 @@ export default function AccountScreen() {
     setPassword('');
     setShowPassword(false);
     setCode('');
+    setPasswordCodeSent(false);
     setError('');
     setMessage('');
     setForm(next);
@@ -56,10 +68,10 @@ export default function AccountScreen() {
     }
   }
 
-  function button(label: string, action: () => void, primary = false) {
+  function button(label: string, action: () => void, primary = false, disabled = false) {
     return (
-      <TouchableOpacity disabled={account.busy} accessibilityRole="button"
-        className={primary ? className.button.primary : className.button.secondary} onPress={action}>
+      <TouchableOpacity disabled={account.busy || disabled} accessibilityRole="button"
+        className={`${primary ? className.button.primary : className.button.secondary}${disabled ? ' opacity-50' : ''}`} onPress={action}>
         <Text className={primary ? className.text.onAccent : className.text.strong2}>{label}</Text>
       </TouchableOpacity>
     );
@@ -88,8 +100,10 @@ export default function AccountScreen() {
     editable={!account.busy} value={code} onChangeText={setCode} />;
 
   async function sendVerificationCode() {
+    if (resendSeconds > 0) return;
     if (await account.sendVerification()) {
       setCode('');
+      setResendSeconds(30);
       setMessage('Check your email and use the code from the latest confirmation email.');
     }
   }
@@ -127,9 +141,11 @@ export default function AccountScreen() {
       </>;
     }
     if (form === 'verify' && (account.user || account.pending)) {
+      const secondsLeft = resendSeconds;
       return <>
         {paragraph(`Confirm ${(account.pending ?? account.user)?.email} to access cloud expense data.`)}
-        {button('Resend confirmation code', () => void submit(sendVerificationCode))}
+        {button(secondsLeft ? `Resend confirmation code (${secondsLeft}s)` : 'Resend confirmation code',
+          () => void submit(sendVerificationCode), false, secondsLeft > 0)}
         {codeField}
         {button('Confirm email', () => void submit(async () => {
           await account.verify(code);
@@ -178,6 +194,27 @@ export default function AccountScreen() {
       </>;
     }
     if (account.user) {
+      if (form === 'change-password') {
+        async function sendCode() {
+          const response = await account.requestReset(account.user!.email);
+          setPasswordCodeSent(true);
+          setMessage(response ?? '');
+        }
+        return <>
+          {paragraph(`We’ll send a password change code to ${account.user.email}.`)}
+          {!passwordCodeSent && button('Send password change code', () => void submit(sendCode), true)}
+          {passwordCodeSent && <>{codeField}{passwordField('New password', true)}
+            {button('Change password', () => void submit(async () => {
+              validatePassword(password, true);
+              await account.changePassword(account.user!.email, code, password);
+              changeForm('menu');
+              setMessage('Password changed. Sign in again with your new password.');
+            }), true)}
+            {button('Resend code', () => void submit(sendCode))}
+          </>}
+          {button('Cancel', () => changeForm('menu'))}
+        </>;
+      }
       if (form === 'delete') {
         return <>
           {paragraph('This permanently deletes your monoso account, uploaded expense data, and any pending account changes on this device. Enter your password to confirm.')}
@@ -197,6 +234,7 @@ export default function AccountScreen() {
           {button('Confirm email', beginVerification, true)}
         </>}
         {account.dirty && paragraph('You have unsynced changes saved on this device.')}
+        {button('Change password', () => { setCode(''); changeForm('change-password'); })}
         {button('Sign out', signOut)}
         {button('Delete account', () => changeForm('delete'))}
       </>;
@@ -212,7 +250,11 @@ export default function AccountScreen() {
         {passwordField('Password', creating)}
         {button(label, () => void submit(async () => {
           validatePassword(password, creating);
-          await account.authenticate(mode, email, password);
+          const credentials = await account.authenticate(mode, email, password);
+          if (account.guestHasData && credentials && !credentials.user.emailVerified) {
+            beginVerification();
+            return;
+          }
           changeForm('menu');
         }), true)}
         {!creating && button('Forgot password?', () => changeForm('request-reset'))}

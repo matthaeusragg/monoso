@@ -19,7 +19,7 @@ export const className = {
     item: "text-lg text-light-content-onAccent dark:text-dark-content-onAccent",
     strong: "text-2xl font-semibold text-light-content-primary dark:text-dark-content-primary",
     strong2: "text-lg font-semibold text-light-content-primary dark:text-dark-content-primary",
-    onAccent: "text-light-content-onAccent dark:text-dark-content-onAccent text-center font-medium",
+    onAccent: "text-light-content-onAccent dark:text-dark-content-onAccent text-center text-lg font-medium",
   },
   input: {
     picker: `${textinput}`,

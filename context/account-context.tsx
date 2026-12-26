@@ -200,6 +200,7 @@ function useAccountState() {
       if ((!cached?.dirty || cached.id === credentials.user.id) && sameData(state.current.guest, emptyDataset)) {
         await activate(credentials, 'none');
       }
+      return credentials;
     });
   }
 
@@ -269,6 +270,13 @@ function useAccountState() {
     });
   }
 
+  function changePassword(email: string, code: string, password: string) {
+    return run(async () => {
+      await api.reset(email, code, password);
+      if (session) await close(session);
+    });
+  }
+
   function deleteAccount(password?: string) {
     return run(async () => {
       if (!session) return;
@@ -304,6 +312,7 @@ function useAccountState() {
     authenticate, finish, cancel, sendVerification, verify, signOut, deleteAccount, inactiveChanges, discardInactiveChanges,
     requestReset: (email: string) => run(() => api.requestReset(email)),
     reset: (email: string, code: string, password: string) => run(() => api.reset(email, code, password)),
+    changePassword,
   };
 }
 
