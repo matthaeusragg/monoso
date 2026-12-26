@@ -10,7 +10,7 @@
       "spec": "documentation/feature/account-creation-sign-in.md",
       "created_at": "2026-12-04",
       "updated_at": "2026-12-26",
-      "summary": "Account steps now use their own stack screens and specific titles, with loading on the requesting screen and history cleared after completed account changes. Sign out and account deletion use red secondary buttons. Jest, lint, and browser flows with a mocked account service pass. Native flows and inbox delivery remain rollout checks."
+      "summary": "Replaced the deprecated account stack initialRouteName with anchor and added a 30-second cooldown after initial and resent password-change codes. Jest and lint pass; native delivery and full account-flow rollout checks remain open."
     },
     {
       "id": "chart-rendering",

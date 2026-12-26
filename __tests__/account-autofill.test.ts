@@ -11,6 +11,9 @@ import ConfirmResetScreen from '@/app/account/confirm-reset';
 import { useAccount } from '@/context/account-context';
 import { useNavigation, useRouter } from 'expo-router';
 
+const mockSetResendSeconds = jest.fn();
+let mockResendSeconds = 0;
+
 jest.mock('react-native', () => {
   const contents = ({ children }: { children?: React.ReactNode }) => children;
   return {
@@ -27,7 +30,7 @@ jest.mock('@/components/navigation/header-icon-button', () => ({ HeaderIconButto
 jest.mock('@/components/ui/icon-symbol', () => ({ IconSymbol: () => null }));
 jest.mock('@/context/account-context', () => ({ useAccount: jest.fn() }));
 jest.mock('@/components/account/account-flow', () => ({
-  useAccountFlow: () => ({ email: '', setNotice: jest.fn() }),
+  useAccountFlow: () => ({ email: '', setNotice: jest.fn(), resendSeconds: mockResendSeconds, setResendSeconds: mockSetResendSeconds }),
 }));
 jest.mock('expo-router', () => ({
   useIsFocused: () => true,
@@ -61,6 +64,7 @@ function mockAccount(overrides: Partial<ReturnType<typeof useAccount>> = {}) {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockResendSeconds = 0;
   mockAccount();
   jest.mocked(useRouter).mockReturnValue({ push, back } as unknown as ReturnType<typeof useRouter>);
   jest.mocked(useNavigation).mockReturnValue({ getState: () => accountStack, dispatch } as unknown as ReturnType<typeof useNavigation>);
@@ -127,6 +131,7 @@ test('requesting a password change code pushes the confirmation screen after the
   sendCode();
   await settlePress();
   expect(push).toHaveBeenCalledWith('/account/confirm-password-change');
+  expect(mockSetResendSeconds).toHaveBeenCalledWith(30);
   expect(dispatch).not.toHaveBeenCalled();
 });
 
@@ -138,6 +143,20 @@ test('a failed password change code request leaves the current screen in place',
   await settlePress();
   expect(push).not.toHaveBeenCalled();
   expect(dispatch).not.toHaveBeenCalled();
+});
+
+test('resending a password change code starts a 30-second cooldown', async () => {
+  const requestReset = jest.fn<ReturnType<typeof useAccount>['requestReset']>(async () => 'Code sent');
+  mockAccount({ user: accountUser, requestReset });
+  renderToStaticMarkup(createElement(ConfirmPasswordChangeScreen));
+  button('Resend code').press();
+  await settlePress();
+  expect(requestReset).toHaveBeenCalledWith(accountUser.email);
+  expect(mockSetResendSeconds).toHaveBeenCalledWith(30);
+
+  mockResendSeconds = 12;
+  renderToStaticMarkup(createElement(ConfirmPasswordChangeScreen));
+  expect(button('Resend code (12s)').props.disabled).toBe(true);
 });
 
 test('a successful password change resets only the account stack to its main screen', async () => {

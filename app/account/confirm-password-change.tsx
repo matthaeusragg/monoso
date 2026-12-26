@@ -12,6 +12,7 @@ export default function ConfirmPasswordChangeScreen() {
   const finish = useFinishAccountFlow();
   const focused = useIsFocused();
   const { busy, error, submit } = useAccountAction();
+  const seconds = flow.resendSeconds;
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
   const email = account.user?.email;
@@ -44,10 +45,12 @@ export default function ConfirmPasswordChangeScreen() {
       <PasswordField label="New password" value={password} onChangeText={setPassword} busy={busy} isNew />
       {email && <>
         <AccountButton title="Change password" variant="primary" busy={busy} onPress={() => changePassword(email)} />
-        <AccountButton title="Resend code" busy={busy} onPress={() => void submit(async () => {
+        <AccountButton title={seconds ? `Resend code (${seconds}s)` : 'Resend code'}
+          disabled={seconds > 0} busy={busy} onPress={() => void submit(async () => {
           await account.requestReset(email);
           setCode('');
           setPassword('');
+          flow.setResendSeconds(30);
         })} />
       </>}
       <AccountButton title="Cancel" onPress={() => finish()} busy={busy} />
