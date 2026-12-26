@@ -8,19 +8,22 @@
       "developmentClient": true,
       "distribution": "internal",
       "env": {
-        "APP_VARIANT": "development"
+        "APP_VARIANT": "development",
+        "EXPO_PUBLIC_MONOSO_ACCOUNT_URL": "https://br-bitter-surf-bg5jl1c8-account.compute.c-9.eu-central-1.aws.neon.tech"
       }
     },
     "preview": {
       "distribution": "internal",
       "env": {
-        "APP_VARIANT": "production"
+        "APP_VARIANT": "production",
+        "EXPO_PUBLIC_MONOSO_ACCOUNT_URL": "https://br-bitter-surf-bg5jl1c8-account.compute.c-9.eu-central-1.aws.neon.tech"
       }
     },
     "production": {
       "autoIncrement": true,
       "env": {
-        "APP_VARIANT": "production"
+        "APP_VARIANT": "production",
+        "EXPO_PUBLIC_MONOSO_ACCOUNT_URL": "https://br-divine-frost-bg0bvwzj-account.compute.c-9.eu-central-1.aws.neon.tech"
       }
     }
   },

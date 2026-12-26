@@ -1,6 +1,6 @@
 const textinput = "border rounded-xl my-2 text-light-content-primary dark:text-dark-content-primary border-light-content-primary dark:border-dark-content-primary"
 const button = "mx-1 min-w-[48px] h-12 px-3 rounded-xl items-center justify-center"
-const secondaryButton = `${button} bg-light-surface-sunken dark:bg-dark-surface-elevated border border-light-outline-default/60 dark:border-dark-outline-default/70 shadow-sm`
+const secondaryButton = `flex ${button} ml-2 bg-light-surface-sunken dark:bg-dark-surface-elevated border shadow-sm`
 
 export const className = {
   container: "flex-1 p-4 bg-light-surface-main dark:bg-dark-surface-main",
@@ -19,7 +19,8 @@ export const className = {
     item: "text-lg text-light-content-onAccent dark:text-dark-content-onAccent",
     strong: "text-2xl font-semibold text-light-content-primary dark:text-dark-content-primary",
     strong2: "text-lg font-semibold text-light-content-primary dark:text-dark-content-primary",
-    onAccent: "text-light-content-onAccent dark:text-dark-content-onAccent text-center font-medium",
+    destructive: "text-lg font-semibold text-light-content-negative dark:text-red-300",
+    onAccent: "text-light-content-onAccent dark:text-dark-content-onAccent text-center text-lg font-medium",
   },
   input: {
     picker: `${textinput}`,
@@ -29,7 +30,8 @@ export const className = {
     submit: `flex-1 ${button}`,
     cancel: `flex-1 ${button}`,
     primary: `flex ${button} ml-2 bg-light-content-accent dark:bg-dark-content-accent border border-light-outline-default/40 dark:border-dark-outline-default/60 shadow-sm`,
-    secondary: `flex ${secondaryButton} ml-2`,
+    secondary: `${secondaryButton} border-light-outline-default/60 dark:border-dark-outline-default/70`,
+    destructive: `${secondaryButton} border-light-content-negative/60 dark:border-red-400/70`,
     icon: "min-w-[48px] min-h-[48px] items-center justify-center rounded-xl",
     end: `${button}`
   },

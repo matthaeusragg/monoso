@@ -36,6 +36,8 @@ const MAPPING = {
   'person.crop.circle': 'account-circle',
   'arrow.left': 'arrow-back',
   'ellipsis': 'more-vert',
+  'eye': 'visibility',
+  'eye.slash': 'visibility-off',
   'person.3.fill': 'people',
 } as unknown as IconMapping;
 

@@ -1,0 +1,85 @@
+import type { Dataset } from './dataset';
+
+export type AccountUser = { id: string; email: string; emailVerified: boolean };
+export type Credentials = { user: AccountUser; token: string };
+export type DeletionResult = { status: 'pending' | 'deleted' | 'confirmation-required' };
+
+export const recoveryMessage = 'If an account exists for this email, you’ll receive a reset code.';
+
+export function validateEmail(email: string) {
+  const value = email.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) || value.length > 254) {
+    throw new Error('Enter a valid email address.');
+  }
+  return value;
+}
+
+export function validatePassword(password: string, newPassword = false) {
+  if (!password || password.length > 128 || (newPassword && password.length < 8)) {
+    throw new Error(newPassword ? 'Enter a password with 8 to 128 characters.' : 'Enter a valid password.');
+  }
+}
+
+export function validateCode(code: string) {
+  const value = code.trim();
+  if (!/^\d{6}$/.test(value)) throw new Error('Enter the six-digit code from your email.');
+  return value;
+}
+
+export class AccountApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+export function createAccountApi(baseUrl: string | undefined, fetcher = fetch) {
+  async function request<T>(path: string, body: object = {}, token?: string): Promise<T> {
+    if (!baseUrl?.startsWith('https://')) {
+      throw new Error('Accounts are unavailable in this build. You can continue as a guest.');
+    }
+    let response: Response;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 20_000);
+    try {
+      response = await fetcher(`${baseUrl.replace(/\/$/, '')}/${path}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token && { Authorization: `Bearer ${token}` }),
+        },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      });
+    } catch {
+      throw new Error('Couldn’t reach monoso. Check your connection and try again.');
+    } finally {
+      clearTimeout(timeout);
+    }
+    const result = await response.json().catch(() => null);
+    if (!response.ok || !result) {
+      throw new AccountApiError(response.status, result?.message ?? 'The account service is temporarily unavailable. Try again.');
+    }
+    return result;
+  }
+
+  return {
+    authenticate: (mode: 'sign-up' | 'sign-in', email: string, password: string) =>
+      request<Credentials>(mode, { email: validateEmail(email), password }),
+    session: (token: string) => request<AccountUser>('session', {}, token),
+    signOut: (token: string) => request('sign-out', {}, token),
+    requestReset: async (email: string) => {
+      await request('request-reset', { email: validateEmail(email) });
+      return recoveryMessage;
+    },
+    reset: (email: string, otp: string, password: string) =>
+      request('reset', { email: validateEmail(email), otp: validateCode(otp), password }),
+    sendVerification: (token: string) => request('send-verification', {}, token),
+    verify: (token: string, otp: string) =>
+      request<AccountUser>('verify', { otp: validateCode(otp) }, token),
+    load: (token: string) => request<Dataset>('dataset', {}, token),
+    importGuest: (token: string, operation: string, source: string, dataset: Dataset) =>
+      request<Dataset>('import', { operation, source, dataset }, token),
+    deleteAccount: (token: string, operation: string, password?: string) =>
+      request<DeletionResult>('delete', { operation, password }, token),
+  };
+}

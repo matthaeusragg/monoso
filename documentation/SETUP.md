@@ -1,0 +1,103 @@
+# Set up monoso from a fresh clone
+
+Guest expense tracking runs locally and can be previewed in a browser. To create an account, sign in, or import guest data into the cloud, run an Android or iOS development build against a deployed Neon `account` Function. The app connects to that Function over HTTPS.
+
+## 1. Install and run in guest mode
+
+Install Git and Node.js 24 LTS (24.3 or later on the 24.x line) with npm. The repo uses Expo SDK 58. [Expo SDK compatibility](https://docs.expo.dev/versions/v58.0.0/)
+
+```sh
+git clone --branch feature/account-creation-sign-in https://github.com/matthaeusragg/monoso.git
+cd monoso
+npm ci
+npm run web
+```
+
+Open the URL printed by Expo and try adding an expense. Reload the page to check that it persists. Git includes the app assets, dependency lockfile, Neon configuration and SQL schema. `npm ci` restores `node_modules/`, and Expo regenerates its local state and native project directories as needed. The checkout starts with fresh device data. Guest expenses from your old machine live in that installation's local storage.
+
+Run the remaining commands from the repository root in a POSIX-compatible shell such as Bash or Zsh.
+
+## 2. Choose a Neon development branch
+
+**Reuse the existing backend.** If you have access to the monoso Neon project, use its `develop` branch. In the Neon Console, select that branch, open **Functions → account**, and copy its invocation URL. Alternatively, link the CLI to the branch as shown below and run `neon functions get account`. If the Function and database are already set up, go straight to step 4 with that URL. This is the usual path when you only changed machines.
+
+**Set up a backend you can manage.** If you lack access, create a Neon project in a region that supports Functions and Realtime, such as AWS Frankfurt (`aws-eu-central-1`). In the Console, create or select a dedicated development branch. A fresh project starts with an empty database. You need permission to deploy Functions, configure Managed Better Auth, and apply SQL on the branch. [Neon Functions availability](https://neon.com/functions) · [Neon branch architecture](https://neon.com/docs/get-started/backend-overview)
+
+To recreate the gitignored `.neon` link on this machine, use the project ID and branch name from the Console. Replace `YOUR_PROJECT_ID` and use the actual development branch name in place of `develop` if it differs.
+
+```sh
+npm install -g neon@latest
+neon login
+neon link --project-id YOUR_PROJECT_ID --branch develop --no-env-pull
+```
+
+The Git branch selects the app code. The Neon branch selects the database, Auth configuration, and Function deployment. Keep the Function URL pointed at the Neon branch you intend to use.
+
+## 3. Initialize Neon on a new branch
+
+Use this step when the development backend needs provisioning. The checked-in [`neon.ts`](../neon.ts) enables Managed Better Auth, declares the `account` Function and enables Realtime. If you create a new non-default branch through `neon checkout` with this policy, it gets a seven-day expiration. [Neon configuration reference](https://neon.com/docs/reference/neon-ts)
+
+Create `.env.neon` in the repository root for Function deployment values. For a development branch using Neon's shared SMTP, start with the following. Omit the deletion entries if you are testing sign-in and import only.
+
+```dotenv
+MONOSO_EMAIL_ENABLED=true
+MONOSO_NEON_PROJECT_ID=YOUR_PROJECT_ID
+MONOSO_NEON_API_KEY=YOUR_PROJECT_SCOPED_API_KEY
+```
+
+Create the key in Neon for the selected project. The Function needs it for account deletion. `MONOSO_AUTH_ORIGIN` is optional and defaults to the Auth service's origin. If your branch requires a specific origin, set it to the full HTTPS origin trusted by Managed Better Auth. Neon injects `DATABASE_URL`, `NEON_AUTH_BASE_URL`, and `NEON_BRANCH_ID` into the deployed Function. Keep `.env.neon`, database credentials, and API keys out of Git and the Expo client environment. [Neon API keys](https://neon.com/docs/manage/api-keys) · [Function environment variables](https://neon.com/docs/compute/functions/environment-variables)
+
+```sh
+neon config plan --env .env.neon
+neon deploy --env .env.neon --no-env-pull
+neon functions get account
+```
+
+Copy the `invocation_url` for step 4. In the selected branch's **Better Auth** settings, enable email/password sign-up and sign-in, select verification codes (OTP), and turn on session revocation after a password reset. Turn off sending verification emails at sign-up and sign-in, and turn off requiring verification to sign in. The app explicitly requests a code when the user confirms their address. It requires a verified address for cloud expense reads and imports. For development, select shared SMTP and leave email-delivery webhooks disabled so Neon sends the codes. Use an inbox you control for testing. [Neon email/password settings](https://neon.com/docs/reference/api/auth/update-neon-auth-email-and-password-config) · [Neon email OTP](https://neon.com/docs/auth/guides/plugins/email-otp) · [Neon email providers](https://neon.com/docs/auth/production-checklist#email-provider)
+
+After Auth is enabled, open the Neon **SQL Editor**, select the same branch and database used by Auth and the Function (normally `neondb`), and run [`server/account/schema.sql`](../server/account/schema.sql) as the database owner. The SQL creates the `monoso` tables for datasets, import operations, and deletion receipts. It references `neon_auth."user"`, which Managed Better Auth creates. If you run the file with `psql`, use the owner's direct connection string for that branch and database, with `ON_ERROR_STOP=1`. [Neon SQL Editor](https://neon.com/docs/get-started/query-with-neon-sql-editor) · [Neon connection pooling](https://neon.com/docs/connect/connection-pooling)
+
+## 4. Connect and build the native app
+
+Create `.env.local` in the repository root with the Function's HTTPS base URL. Replace the placeholder with the invocation URL from your chosen branch.
+
+```dotenv
+EXPO_PUBLIC_MONOSO_ACCOUNT_URL=https://YOUR_ACCOUNT_FUNCTION_HOST
+```
+
+Expo embeds `EXPO_PUBLIC_` values in the JavaScript bundle. The Function URL is the only Neon configuration the client needs. The `eas.json` profiles carry their own preset URLs for EAS builds. If you use EAS with a different backend, update the URL for the profile you build. The local commands below use `.env.local`. [Expo environment variables](https://docs.expo.dev/guides/environment-variables/)
+
+| Target | Install first | Build and run |
+| --- | --- | --- |
+| Android | Android Studio, Android SDK Platform 37, platform tools, and JDK 17. Start an emulator or connect a device with USB debugging. Configure `ANDROID_HOME` and `JAVA_HOME`. | `APP_VARIANT=development npx expo run:android` |
+| iOS | macOS, Xcode 26.4 or newer, its command-line tools, CocoaPods, and an iOS Simulator runtime. A physical iPhone also needs development signing. | `APP_VARIANT=development npx expo run:ios` |
+
+The first local native build generates `android/` or `ios/` and includes the app's native dependencies, including SecureStore and Expo Crypto. The development variant installs as **monoso dev** with its own app ID. Use the same `APP_VARIANT` when starting Metro for later sessions. [Expo development environment](https://docs.expo.dev/get-started/set-up-your-environment/) · [Local Expo development builds](https://docs.expo.dev/guides/local-app-development/)
+
+```sh
+APP_VARIANT=development npx expo start --dev-client
+```
+
+If you change the Function URL, fully reload the app so Metro bundles the new value. Changes to native dependencies or app IDs require a new native build.
+
+## 5. Verify the setup
+
+1. Replace the placeholder below with the Function URL. A `401` with a JSON session error confirms the account handler is reachable and rejects a request without a session.
+
+   ```sh
+   curl -i -X POST 'https://YOUR_ACCOUNT_FUNCTION_HOST/session' \
+     -H 'Content-Type: application/json' --data '{}'
+   ```
+
+2. In **monoso dev**, add a sample guest expense. Open **Account**, create an account with a test address, confirm the email using the code, and choose **Sync guest data to this account**. Confirm that the expense appears in account mode.
+3. Relaunch the app to check session restore. Sign out and sign back in to check that the imported expense reloads from Neon. Edits made in account mode after the import are saved on that device. Sign-out asks for confirmation before discarding those edits.
+4. To check the rest of the account flow, request a password reset and check the test inbox. Try account deletion with a disposable account if you configured the management key.
+
+| Symptom | Check |
+| --- | --- |
+| Account options are unavailable | Run the native development build and confirm `.env.local` has the HTTPS Function URL. Reload the app after editing the file. The browser build runs in guest mode. |
+| Sign-in works, but loading or importing expenses fails | Check the user's email verification and confirm the SQL schema was applied to the Function's branch and database. |
+| Verification or reset codes fail to arrive | Check `MONOSO_EMAIL_ENABLED=true` on the deployed Function, confirm the branch's SMTP settings, and check the test inbox and spam folder. |
+| Account deletion is unavailable | Check that `MONOSO_NEON_PROJECT_ID` and a project-scoped `MONOSO_NEON_API_KEY` are set in the Function deployment. |
+
+Run `npm test` and `npm run lint` for local checks. See the [architecture diagram](architecture.svg) for the application boundaries and data flow.
