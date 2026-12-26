@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="780" viewBox="0 0 1280 780" role="img" aria-labelledby="title description">
+  <title id="title">monoso software architecture</title>
+  <desc id="description">The Expo Router UI uses React contexts for expense tracking, analysis and account state. The client stores guest and cached account datasets in AsyncStorage and native sessions in SecureStore. Native clients call the Neon account Function over HTTPS. The Function checks sessions with Managed Better Auth, gates cloud data on email verification, and loads or imports datasets in Postgres. Managed Better Auth sends verification and reset codes by SMTP. The Function uses the Neon management API to delete the identity after reauthentication.</desc>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 Z" fill="#526578"/>
+    </marker>
+    <style>
+      text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #14283b; }
+      .title { font-size: 38px; font-weight: 720; letter-spacing: -0.7px; }
+      .subtitle { font-size: 18px; fill: #42586c; }
+      .section { font-size: 19px; font-weight: 700; }
+      .client { fill: #1d4b8f; }
+      .server { fill: #146453; }
+      .heading { font-size: 20px; font-weight: 700; }
+      .body { font-size: 15px; fill: #334d62; }
+      .source { font: 13px ui-monospace, Menlo, Consolas, monospace; fill: #486276; }
+      .label { font-size: 14px; fill: #334d62; }
+      .label-strong { font-size: 15px; font-weight: 700; }
+      .edge { fill: none; stroke: #526578; stroke-width: 2; marker-end: url(#arrow); }
+      .client-card { fill: #ffffff; stroke: #b7cde8; }
+      .server-card { fill: #ffffff; stroke: #9dcabb; }
+    </style>
+  </defs>
+
+  <rect width="1280" height="780" fill="#ffffff"/>
+  <text class="title" x="40" y="61">monoso software architecture</text>
+  <text class="subtitle" x="40" y="92">Local expense tracking on iOS, Android and web, with optional accounts on iOS and Android</text>
+
+  <rect x="40" y="124" width="472" height="588" rx="18" fill="#f0f5fc" stroke="#bdcfe6"/>
+  <rect x="658" y="124" width="582" height="588" rx="18" fill="#edf8f3" stroke="#afd2c6"/>
+  <text class="section client" x="64" y="158">Expo app</text>
+  <text class="section server" x="682" y="158">Neon backend</text>
+
+  <g aria-label="Application and device storage">
+    <rect class="client-card" x="64" y="178" width="424" height="112" rx="12"/>
+    <text class="heading" x="82" y="209">React Native UI + Expo Router</text>
+    <text class="body" x="82" y="235">Transactions, categories, analysis and account screens</text>
+    <text class="body" x="82" y="256">CSV import runs locally. App errors are sent to Sentry.</text>
+    <text class="source" x="82" y="277">App.tsx · app/ · functions/</text>
+
+    <rect class="client-card" x="64" y="332" width="424" height="126" rx="12"/>
+    <text class="heading" x="82" y="363">React contexts and account service</text>
+    <text class="body" x="82" y="389">Select the active dataset and derive expense analytics.</text>
+    <text class="body" x="82" y="412">Restore sessions and handle one-time guest import.</text>
+    <text class="source" x="82" y="438">context/ · services/account/</text>
+
+    <rect class="client-card" x="64" y="530" width="203" height="112" rx="12"/>
+    <text class="heading" x="80" y="562">AsyncStorage</text>
+    <text class="body" x="80" y="588">Guest dataset</text>
+    <text class="body" x="80" y="611">Account cache + edits</text>
+
+    <rect class="client-card" x="285" y="530" width="203" height="112" rx="12"/>
+    <text class="heading" x="301" y="562">SecureStore</text>
+    <text class="body" x="301" y="588">Session credential</text>
+    <text class="body" x="301" y="611">iOS and Android only</text>
+
+    <path class="edge" d="M276 290 V332"/>
+    <path class="edge" d="M165 458 V530"/>
+    <path class="edge" d="M387 458 V530"/>
+    <text class="label" x="177" y="500">Read / write</text>
+    <text class="label" x="399" y="500">Read / write</text>
+
+    <text class="body" x="64" y="684">Account edits after import stay on the device.</text>
+  </g>
+
+  <g aria-label="Neon account services and database">
+    <rect class="server-card" x="682" y="178" width="278" height="112" rx="12"/>
+    <text class="heading" x="700" y="209">Managed Better Auth</text>
+    <text class="body" x="700" y="235">Email and password, sessions,</text>
+    <text class="body" x="700" y="256">verification and password reset</text>
+    <text class="source" x="700" y="277">NEON_AUTH_BASE_URL</text>
+
+    <rect class="server-card" x="1016" y="178" width="200" height="112" rx="12"/>
+    <text class="heading" x="1034" y="209">SMTP delivery</text>
+    <text class="body" x="1034" y="235">Email codes for address</text>
+    <text class="body" x="1034" y="256">verification and reset</text>
+
+    <rect class="server-card" x="682" y="332" width="534" height="126" rx="12"/>
+    <text class="heading" x="700" y="363">Account API · Neon Function</text>
+    <text class="body" x="700" y="389">Handles auth requests and checks the current provider session.</text>
+    <text class="body" x="700" y="412">Requires verified email to load or import cloud expense data.</text>
+    <text class="source" x="700" y="438">server/account/index.ts</text>
+
+    <rect class="server-card" x="682" y="530" width="324" height="140" rx="12"/>
+    <text class="heading" x="700" y="562">Postgres</text>
+    <text class="body" x="700" y="586">monoso · datasets and import IDs</text>
+    <text class="body" x="700" y="607">monoso · account deletion receipts</text>
+    <text class="body" x="700" y="628">neon_auth · identities and sessions</text>
+    <text class="source" x="700" y="651">server/account/schema.sql</text>
+
+    <rect class="server-card" x="1022" y="530" width="194" height="140" rx="12"/>
+    <text class="heading" x="1038" y="562">Neon API</text>
+    <text class="body" x="1038" y="588">Deletes the auth identity</text>
+    <text class="body" x="1038" y="611">on the current branch</text>
+
+    <path class="edge" d="M960 233 H1016"/>
+    <path class="edge" d="M820 332 V290"/>
+    <path class="edge" d="M820 458 V530"/>
+    <path class="edge" d="M1108 458 V530"/>
+    <text class="label" x="832" y="315">Auth HTTPS</text>
+    <text class="label" x="832" y="494">SQL · user-scoped data</text>
+    <text class="source" x="832" y="514">DATABASE_URL</text>
+    <text class="label" x="1120" y="494">Deletion</text>
+    <text class="label" x="1120" y="514">after reauth</text>
+  </g>
+
+  <g aria-label="Native account requests">
+    <path class="edge" d="M488 399 H682"/>
+    <text class="label-strong" x="585" y="385" text-anchor="middle">HTTPS POST</text>
+    <text class="label" x="585" y="422" text-anchor="middle">Native only</text>
+    <text class="label" x="585" y="442" text-anchor="middle">Bearer session</text>
+  </g>
+
+  <text class="body" x="40" y="753">The native app receives the Function URL through EXPO_PUBLIC_MONOSO_ACCOUNT_URL. The Function uses the database and Auth service on its Neon branch.</text>
+</svg>
