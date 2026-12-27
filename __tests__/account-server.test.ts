@@ -6,6 +6,8 @@ import { emptyDataset } from '../services/account/dataset';
 const user = { id: '7290cca6-23af-440c-8e38-b422f21d4ba6', email: 'account@example.org', emailVerified: false };
 const token = '__Secure-better-auth.session_token=opaque';
 const env = { ...process.env };
+const revision = '592c2811-c392-49ec-9a7a-f8d56c89fa49';
+const noRows = { rows: [], rowCount: 0, fields: [] };
 
 beforeEach(() => {
   process.env.NEON_AUTH_BASE_URL = 'https://auth.example.org/auth';
@@ -23,6 +25,20 @@ function post(path: string, body: object = {}, credential?: string) {
     headers: credential ? { Authorization: `Bearer ${credential}` } : {},
     body: JSON.stringify(body),
   }));
+}
+
+function verifiedDatabase() {
+  const query = jest.fn<(statement: string, parameters?: unknown[]) => Promise<{
+    rows: object[]; rowCount: number; fields?: { name: string }[];
+  }>>().mockResolvedValue(noRows)
+    .mockResolvedValueOnce(noRows) // Begin
+    .mockResolvedValueOnce(noRows) // Account lock
+    .mockResolvedValueOnce(noRows); // Pending deletions
+  const release = jest.fn();
+  const client = { query, release } as unknown as PoolClient;
+  jest.spyOn(Pool.prototype, 'connect').mockImplementation(async () => client);
+  jest.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ user: { ...user, emailVerified: true } }));
+  return { query, release };
 }
 
 test('requires a current provider session and a verified email for cloud reads, import and sync', async () => {
@@ -50,24 +66,47 @@ test('rejects malformed or unconditional uploads before touching the database', 
 });
 
 test('a stale upload returns the current account snapshot without writing', async () => {
-  const revision = '592c2811-c392-49ec-9a7a-f8d56c89fa49';
-  const snapshot = { dataset: emptyDataset, revision };
-  const query = jest.fn<(statement: string, parameters?: unknown[]) => Promise<{ rows: object[]; rowCount: number }>>()
-    .mockResolvedValueOnce({ rows: [], rowCount: 0 }) // Begin
-    .mockResolvedValueOnce({ rows: [], rowCount: 0 }) // Account lock
-    .mockResolvedValueOnce({ rows: [], rowCount: 0 }) // Pending deletions
-    .mockResolvedValueOnce({ rows: [snapshot], rowCount: 1 })
-    .mockResolvedValueOnce({ rows: [], rowCount: 0 }); // Commit
-  const release = jest.fn();
-  const client = { query, release } as unknown as PoolClient;
-  jest.spyOn(Pool.prototype, 'connect').mockImplementation(async () => client);
-  jest.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ user: { ...user, emailVerified: true } }));
+  const { query, release } = verifiedDatabase();
+  const { settings, categories, transactions } = emptyDataset;
+  query.mockResolvedValueOnce({ ...noRows, rows: [{ revision, settings }], rowCount: 1 })
+    .mockResolvedValueOnce({ rows: [{ categories, transactions }], rowCount: 1 });
 
   const stale = await post('sync', { revision: null, dataset: emptyDataset, userId: 'another-account' }, token);
   expect(stale.status).toBe(200);
-  expect(await stale.json()).toEqual({ status: 'snapshot', ...snapshot });
-  expect(query).toHaveBeenCalledWith(expect.stringContaining('SELECT dataset, revision'), [user.id]);
-  expect(query.mock.calls.map(([sql]) => sql)).not.toEqual(expect.arrayContaining([expect.stringMatching(/INSERT|UPDATE/)]));
+  expect(await stale.json()).toEqual({ status: 'snapshot', dataset: emptyDataset, revision });
+  expect(query).toHaveBeenCalledWith(expect.stringContaining('FROM monoso.datasets'), [user.id]);
+  expect(query).toHaveBeenCalledWith(expect.stringContaining('FROM monoso.transactions'), [user.id]);
+  expect(query.mock.calls.map(([sql]) => sql)).not.toEqual(expect.arrayContaining([expect.stringMatching(/INSERT|UPDATE|DELETE/)]));
+  expect(release).toHaveBeenCalledTimes(1);
+});
+
+test('uploads to a new account on the legacy schema before migration', async () => {
+  const { query } = verifiedDatabase();
+  query.mockResolvedValueOnce({ ...noRows, fields: [{ name: 'dataset' }] })
+    .mockResolvedValueOnce({ rows: [{ dataset: emptyDataset, revision }], rowCount: 1 });
+
+  const response = await post('sync', { revision: null, dataset: emptyDataset }, token);
+  expect(await response.json()).toEqual({ status: 'saved', dataset: emptyDataset, revision });
+  expect(query).toHaveBeenCalledWith(expect.stringContaining('INSERT INTO monoso.datasets (user_id, dataset)'),
+    [user.id, JSON.stringify(emptyDataset)]);
+  expect(query).toHaveBeenLastCalledWith('COMMIT');
+});
+
+test('a failed record write rolls back the revision and the preceding record write', async () => {
+  const { query, release } = verifiedDatabase();
+  query.mockResolvedValueOnce(noRows)
+    .mockResolvedValueOnce({ rows: [{ revision }], rowCount: 1 }) // Dataset metadata
+    .mockResolvedValueOnce(noRows) // Categories
+    .mockRejectedValueOnce(new Error('Transaction rows could not be saved'));
+  jest.spyOn(console, 'error').mockImplementation(() => {});
+
+  const response = await post('sync', { revision: null, dataset: emptyDataset }, token);
+  expect(response.status).toBe(503);
+  expect(query).toHaveBeenCalledWith(expect.stringContaining('INSERT INTO monoso.categories'),
+    [user.id, JSON.stringify(emptyDataset.categories)]);
+  expect(query).toHaveBeenCalledWith(expect.stringContaining('INSERT INTO monoso.transactions'), [user.id, '[]']);
+  expect(query).toHaveBeenLastCalledWith('ROLLBACK');
+  expect(query).not.toHaveBeenCalledWith('COMMIT');
   expect(release).toHaveBeenCalledTimes(1);
 });
 
