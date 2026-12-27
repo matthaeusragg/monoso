@@ -4,7 +4,9 @@ import { className } from '@/constants/classNames';
 import { useAccount } from '@/context/account-context';
 import { useIsFocused, usePreventRemove, useRouter } from 'expo-router';
 import { useEffect, useEffectEvent } from 'react';
-import { Alert, Text } from 'react-native';
+import { Alert, Text, TouchableOpacity, View } from 'react-native';
+
+const syncDate = (time?: number) => time === undefined ? 'None yet' : new Date(time).toLocaleString();
 
 export default function AccountScreen() {
   const account = useAccount();
@@ -64,7 +66,7 @@ export default function AccountScreen() {
       completeSignOut(false);
       return;
     }
-    Alert.alert('Discard unsynced changes?', 'Changes made after the last account download are saved only on this device. Signing out will permanently discard them.', [
+    Alert.alert('Discard unsynced changes?', 'Signing out will permanently remove any changes that are still waiting to sync.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Discard and sign out', style: 'destructive', onPress: () => completeSignOut(true) },
     ]);
@@ -130,14 +132,29 @@ export default function AccountScreen() {
         <AccountText>Confirm your email to access cloud expense data.</AccountText>
         <AccountButton title="Confirm email" variant="primary" onPress={startVerification} busy={busy} />
       </>}
-      {account.dirty && <AccountText>You have unsynced changes saved on this device.</AccountText>}
+      {account.sync ? <View className="gap-1">
+        <Text className={className.text.note}>Last sync: {syncDate(account.sync.lastSyncedAt)}</Text>
+        {account.sync.allSynced ? <AccountText>All changes are synced to the cloud.</AccountText> : <>
+          {account.dirty && <AccountText>You have unsynced changes saved on this device.</AccountText>}
+          <Text className={className.text.note}>Last attempt: {syncDate(account.sync.lastAttemptAt)}</Text>
+          <Text className={className.text.note}>Next attempt: {account.sync.nextAttemptAt !== undefined
+            ? syncDate(account.sync.nextAttemptAt)
+            : account.sync.syncing ? 'After this sync finishes' : 'When sync resumes'}</Text>
+        </>}
+        <TouchableOpacity accessibilityRole="button" disabled={busy || account.sync.syncing}
+          className="self-start min-h-11 justify-center" onPress={account.sync.syncNow}>
+          <Text className={`text-sm font-semibold text-light-content-accent dark:text-dark-content-accent${busy || account.sync.syncing ? ' opacity-50' : ''}`}>
+            {account.sync.syncing ? 'Syncing…' : 'Sync now'}
+          </Text>
+        </TouchableOpacity>
+      </View> : account.dirty && <AccountText>You have unsynced changes saved on this device.</AccountText>}
       <AccountButton title="Change password" onPress={() => router.push('/account/change-password')} busy={busy} />
       <AccountButton title="Sign out" variant="destructive" onPress={signOut} busy={busy} />
       <AccountButton title="Delete account" variant="destructive" onPress={() => router.push('/account/delete-account')} busy={busy} />
     </>;
   } else {
     content = <>
-      <AccountText>Use an optional account to keep a copy of your guest expense data.</AccountText>
+      <AccountText>Use an optional account to sync your expense data across devices.</AccountText>
       <AccountButton title="Sign in" variant="primary" onPress={() => {
         flow.setNotice('');
         router.push('/account/sign-in');

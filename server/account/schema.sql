@@ -8,6 +8,8 @@ CREATE TABLE IF NOT EXISTS monoso.datasets (
     dataset jsonb NOT NULL
 );
 
+ALTER TABLE monoso.datasets ADD COLUMN IF NOT EXISTS revision uuid NOT NULL DEFAULT gen_random_uuid();
+
 CREATE TABLE IF NOT EXISTS monoso.imports (
     user_id uuid REFERENCES neon_auth."user"(id) ON DELETE CASCADE,
     operation uuid NOT NULL,

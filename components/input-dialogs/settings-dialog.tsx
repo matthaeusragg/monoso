@@ -1,5 +1,6 @@
 import { className } from "@/constants/classNames";
 import { useSettings } from "@/context/settings-context";
+import { mergeSettings } from "@/services/account/sync";
 import { periodLengths } from "@/types/models";
 import { useState } from "react";
 import { Text } from "react-native";
@@ -20,7 +21,8 @@ export default function SettingsDialog({
   onCancel: (...args: any[]) => any;
   onSubmit: (...args: any[]) => any;
 }) {
-  const { settings, setStartDate, setPeriodLength, setAnalyseIncomeInstead, setSpreadIrregularTransactions, setDefaultCurrency } = useSettings();
+  const { settings, setSettings } = useSettings();
+  const [base] = useState(settings);
   const [startDate, setLocalDate] = useState(settings.startDate);
   const [periodLength, setLocalPeriodLength ] = useState(settings.periodLength);
   const [defaultCurrency, setLocalDefaultCurrency] = useState(settings.defaultCurrency);
@@ -28,11 +30,9 @@ export default function SettingsDialog({
   const [spreadIrregularTransactions, setLocalSpreadIrregularTransactions] = useState(settings.spreadIrregularTransactions);
 
   const handleSubmit = () => {
-    setStartDate(startDate);
-    setPeriodLength(periodLength);
-    setDefaultCurrency(defaultCurrency);
-    setAnalyseIncomeInstead(analyseIncomeInstead);
-    setSpreadIrregularTransactions(spreadIrregularTransactions);
+    setSettings(current => mergeSettings(base, {
+      startDate, periodLength, defaultCurrency, analyseIncomeInstead, spreadIrregularTransactions,
+    }, current));
     onSubmit();
   };
 
@@ -58,7 +58,10 @@ export default function SettingsDialog({
 
       <StyledPicker
         selectedValue={periodLength}
-        onValueChange={(val) => setLocalPeriodLength(val)}
+        onValueChange={(val) => {
+          const length = periodLengths.find(period => period === val);
+          if (length) setLocalPeriodLength(length);
+        }}
       >
         {periodLengths.map((c) => (
           <StyledPicker.Item key={c} label={c} value={c} />

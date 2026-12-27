@@ -9,7 +9,7 @@ import colors from "@/constants/nativewindColors";
 import { isDeepEqualTransaction, validateTransaction } from "@/functions/handling";
 import { useConfirmBackNavigation } from "@/hooks/use-confirm-back-navigation";
 import { Transaction } from "@/types/models";
-import React, { useState } from "react";
+import React, { useState, type SetStateAction } from "react";
 import { Alert, Text, TouchableOpacity, useColorScheme } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -24,11 +24,11 @@ export default function TransactionDetailsScreen() {
 
   const colorSchemeKey = useColorScheme() === 'dark' ? 'dark' : 'light';
 
-  const [transaction, setTransaction] = useState(() =>
-    getTransaction(id)
-  );
+  const [draft, setDraft] = useState<{ base: Transaction; value: Transaction }>();
+  const saved = getTransaction(id);
+  const transaction = saved && (draft?.value ?? saved);
 
-  const hasChanges = !isDeepEqualTransaction(transaction, getTransaction(id));
+  const hasChanges = !!(transaction && draft);
 
   // intercept router.back()
   const { confirmBack, allowNextNavigation } = useConfirmBackNavigation(hasChanges);
@@ -53,11 +53,19 @@ export default function TransactionDetailsScreen() {
         {text: "Cancel", style: "cancel"},
         {text: "Delete", style: "destructive", onPress: () => {
           removeTransaction(item.id);
-          setTransaction(undefined); // necessary so that after the delete alert, no "Discard changes?" alert appears
+          setDraft(undefined);
           router.back();
         }}
       ]
     )
+  };
+
+  const setTransaction = (update: SetStateAction<Transaction>) => {
+    setDraft(current => {
+      const base = current?.base ?? transaction;
+      const value = typeof update === 'function' ? update(current?.value ?? base) : update;
+      return isDeepEqualTransaction(base, value) ? undefined : { base, value };
+    });
   };
 
   return (

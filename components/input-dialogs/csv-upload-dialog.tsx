@@ -5,9 +5,10 @@ import { parseCsv } from "@/functions/csvParsing";
 import { validateTransaction } from "@/functions/handling";
 import { isExistingTransaction } from "@/functions/mergeTransactions";
 import { SelectableTransaction } from "@/types/models";
+import { randomUUID } from "expo-crypto";
 import * as DocumentPicker from "expo-document-picker";
 import { useState } from "react";
-import { Text, TouchableOpacity } from "react-native";
+import { Platform, Text, TouchableOpacity } from "react-native";
 import { twMerge } from "tailwind-merge";
 import TransactionPreviewTable from "../elements/data-table/transaction-preview-table";
 import InputDialog from "./input-dialog";
@@ -85,7 +86,11 @@ export default function CsvUploadModal({ visible, onCancel, onImport } : {visibl
             }
             // if all transactions are valid, import them
             addTransactions(
-                transactionsToImport.map((t) => ({...t, category_id: t.category_id ??  matchedCategory(t, categories) ?? "automatic"}))
+                transactionsToImport.map((t) => ({
+                  ...t,
+                  id: Platform.OS === "web" ? t.id : randomUUID(),
+                  category_id: t.category_id ?? matchedCategory(t, categories) ?? "automatic",
+                }))
               );
             onImport();
             setNewTransactions([]);

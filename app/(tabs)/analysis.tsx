@@ -113,11 +113,11 @@ export default function AnalysisTab () {
         )
       }
 
-      <SettingsDialog visible={settingsModalVisible}
+      {settingsModalVisible && <SettingsDialog visible
             title="Settings"
             onCancel = {() => setSettingsModalVisible(false)}
             onSubmit = {() => setSettingsModalVisible(false)}
-            />
+            />}
       <Modal
         visible={optionsMenuVisible}
         transparent

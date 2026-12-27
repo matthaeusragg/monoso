@@ -1,5 +1,6 @@
 import { expect, jest, test } from '@jest/globals';
 import { createAccountApi, recoveryMessage, validateCode, validatePassword } from '@/services/account/api';
+import { emptyDataset } from '@/services/account/dataset';
 
 const user = { id: 'alice', email: 'alice@example.org', emailVerified: false };
 const token = 'mock-session';
@@ -53,4 +54,47 @@ test('network failures and sign-out use recoverable client behavior', async () =
   await expect(api.signOut(token)).rejects.toThrow('Check your connection');
   await expect(api.signOut(token)).resolves.toEqual({ ok: true });
   expect(request.mock.calls[1][0]).toBe(`${endpoint}/sign-out`);
+});
+
+test('sends a revision for a conditional refresh or upload and retains the authenticated snapshot for reconciliation', async () => {
+  const snapshot = { status: 'snapshot', revision: 'cloud-revision', dataset: emptyDataset };
+  const request = jest.fn<typeof fetch>().mockResolvedValueOnce(Response.json({ status: 'unchanged' }))
+    .mockResolvedValueOnce(Response.json(snapshot));
+  const api = createAccountApi(endpoint, request);
+  await expect(api.sync(token, 'cached-revision')).resolves.toEqual({ status: 'unchanged' });
+  await expect(api.sync(token, 'cached-revision', emptyDataset)).resolves.toEqual(snapshot);
+  expect(JSON.parse(String(request.mock.calls[0][1]?.body))).toEqual({ revision: 'cached-revision' });
+  expect(JSON.parse(String(request.mock.calls[1][1]?.body))).toEqual({ revision: 'cached-revision', dataset: emptyDataset });
+  expect(request.mock.calls[1][1]?.headers).toMatchObject({ Authorization: `Bearer ${token}` });
+  expect(request.mock.calls[1][0]).toBe(`${endpoint}/sync`);
+});
+
+test('sign-in and guest import accept account data from a Function without continuous sync', async () => {
+  const credentials = { user: { ...user, emailVerified: true }, token };
+  const request = jest.fn<typeof fetch>()
+    .mockResolvedValueOnce(Response.json(credentials))
+    .mockResolvedValueOnce(Response.json(emptyDataset))
+    .mockResolvedValueOnce(Response.json(emptyDataset))
+    .mockResolvedValueOnce(Response.json({ message: 'Account action not found.' }, { status: 404 }));
+  const api = createAccountApi(endpoint, request);
+
+  await expect(api.authenticate('sign-in', user.email, 'example-password')).resolves.toEqual(credentials);
+  await expect(api.load(token)).resolves.toEqual({ dataset: emptyDataset });
+  await expect(api.importGuest(token, 'operation', 'source', emptyDataset)).resolves.toEqual({ dataset: emptyDataset });
+  await expect(api.sync(token)).rejects.toMatchObject({ status: 404 });
+  expect(request.mock.calls.map(([url]) => url)).toEqual([
+    `${endpoint}/sign-in`, `${endpoint}/dataset`, `${endpoint}/import`, `${endpoint}/sync`,
+  ]);
+});
+
+test('requests revision metadata and handles upgrades without mistaking an unconfirmed import for data', async () => {
+  const snapshot = { dataset: emptyDataset, revision: null };
+  const request = jest.fn<typeof fetch>()
+    .mockResolvedValueOnce(Response.json(snapshot))
+    .mockResolvedValueOnce(Response.json({ ok: true }));
+  const api = createAccountApi(endpoint, request);
+
+  await expect(api.load(token)).resolves.toEqual(snapshot);
+  expect(JSON.parse(String(request.mock.calls[0][1]?.body))).toEqual({ versioned: true });
+  await expect(api.importGuest(token, 'operation', 'source', emptyDataset)).rejects.toThrow('Couldn’t confirm your account data.');
 });
