@@ -136,7 +136,7 @@ export default function AccountScreen() {
         <Text className={className.text.note}>Last sync: {syncDate(account.sync.lastSyncedAt)}</Text>
         {account.sync.allSynced ? <AccountText>All changes are synced to the cloud.</AccountText> : <>
           {account.dirty && <AccountText>You have unsynced changes saved on this device.</AccountText>}
-          <Text className={className.text.note}>Latest attempt: {syncDate(account.sync.lastAttemptAt)}</Text>
+          <Text className={className.text.note}>Last attempt: {syncDate(account.sync.lastAttemptAt)}</Text>
           <Text className={className.text.note}>Next attempt: {account.sync.nextAttemptAt !== undefined
             ? syncDate(account.sync.nextAttemptAt)
             : account.sync.syncing ? 'After this sync finishes' : 'When sync resumes'}</Text>
