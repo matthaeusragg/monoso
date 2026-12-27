@@ -44,6 +44,17 @@
       "created_at": "2026-12-26",
       "updated_at": "2026-12-27",
       "summary": "PR #13 is open against develop for automatic account sync and the Account screen's sync status, retry times, and Sync now action. All 71 tests and lint pass with the current lockfile."
+    },
+    {
+      "id": "normalize-neon-account-data",
+      "title": "Separate Neon category and transaction storage",
+      "status": "ready-for-review",
+      "feature_branch": "tech/normalize-neon-account-data",
+      "target_branch": "develop",
+      "spec": null,
+      "created_at": "2026-12-27",
+      "updated_at": "2026-12-27",
+      "summary": "The staged Function rollout and transactional migration separate categories and transactions while preserving sync revisions. All 73 tests, lint, and isolated PostgreSQL migration checks pass."
     }
   ]
 }

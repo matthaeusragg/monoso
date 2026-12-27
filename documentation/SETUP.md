@@ -55,9 +55,48 @@ neon functions get account
 
 Copy the `invocation_url` for step 4. In the selected branch's **Better Auth** settings, enable email/password sign-up and sign-in, select verification codes (OTP), and turn on session revocation after a password reset. Turn off sending verification emails at sign-up and sign-in, and turn off requiring verification to sign in. The app explicitly requests a code when the user confirms their address. It requires a verified address for cloud expense reads and imports. For development, select shared SMTP and leave email-delivery webhooks disabled so Neon sends the codes. Use an inbox you control for testing. [Neon email/password settings](https://neon.com/docs/reference/api/auth/update-neon-auth-email-and-password-config) · [Neon email OTP](https://neon.com/docs/auth/guides/plugins/email-otp) · [Neon email providers](https://neon.com/docs/auth/production-checklist#email-provider)
 
-After Auth is enabled, open the Neon **SQL Editor**, select the same branch and database used by Auth and the Function (normally `neondb`), and run [`server/account/schema.sql`](../server/account/schema.sql) as the database owner. The SQL creates the `monoso` tables for datasets, import operations, and deletion receipts. It references `neon_auth."user"`, which Managed Better Auth creates. If you run the file with `psql`, use the owner's direct connection string for that branch and database, with `ON_ERROR_STOP=1`. [Neon SQL Editor](https://neon.com/docs/get-started/query-with-neon-sql-editor) · [Neon connection pooling](https://neon.com/docs/connect/connection-pooling)
+After Auth is enabled, open the Neon **SQL Editor**, select the same branch and database used by Auth and the Function (normally `neondb`), and run [`server/account/schema.sql`](../server/account/schema.sql) as the database owner. It creates separate category and transaction tables, account settings and revision metadata, import operation IDs, and deletion receipts. It references `neon_auth."user"`, which Managed Better Auth creates. If you run the file with `psql`, use the owner's direct connection string for that branch and database, with `ON_ERROR_STOP=1`. [Neon SQL Editor](https://neon.com/docs/get-started/query-with-neon-sql-editor) · [Neon connection pooling](https://neon.com/docs/connect/connection-pooling)
 
-When upgrading an existing deployment for continuous sync, reapply the same SQL file to add revisions to existing datasets. Then redeploy the `account` Function. The app can sign in and import guest data while the older Function is still deployed. It keeps account edits on the device until continuous sync is available.
+### Upgrade an existing Neon deployment
+
+1. Rehearse on a temporary Neon branch cloned from the target branch. Run the steps below on the rehearsal branch first, then repeat them for each existing backend you use, such as `develop` and `production`. The Git checkout supplies the new Function code, and `--branch` selects the Neon backend to upgrade. Use the existing `.env.neon` deployment settings for the branch. [Neon branching](https://neon.com/docs/introduction/branching)
+2. From the repository root with this change checked out, install the locked dependencies and run the plan. Set the project ID and branch to the values shown in the Neon Console. Review the plan before deploying.
+
+   ```sh
+   npm ci
+   neon login
+   MONOSO_TARGET_PROJECT='YOUR_PROJECT_ID'
+   MONOSO_TARGET_BRANCH='develop'
+   neon config plan --project-id "$MONOSO_TARGET_PROJECT" --branch "$MONOSO_TARGET_BRANCH" --env .env.neon
+   ```
+
+   If the branch predates continuous sync and `monoso.datasets` has no `revision` column, first run this in the branch's SQL Editor as the database owner.
+
+   ```sql
+   ALTER TABLE monoso.datasets ADD COLUMN IF NOT EXISTS revision uuid NOT NULL DEFAULT gen_random_uuid();
+   ```
+
+3. Deploy the updated `account` Function **before applying the SQL migration**. Wait for the deployment to finish successfully and confirm the invocation URL is the one for the intended branch. The new Function works with the existing schema, so check that a verified account can still load and sync its data before continuing. On a rehearsal branch, point a development build at the rehearsal URL. [Neon deploy and plan flags](https://neon.com/docs/cli/config)
+
+   ```sh
+   neon deploy --project-id "$MONOSO_TARGET_PROJECT" --branch "$MONOSO_TARGET_BRANCH" --env .env.neon --no-env-pull
+   neon functions get account --project-id "$MONOSO_TARGET_PROJECT" --branch "$MONOSO_TARGET_BRANCH"
+   ```
+
+4. In the Neon **SQL Editor**, select that same branch and the Function's database, normally `neondb`. As the database owner, run the **entire** [`server/account/schema.sql`](../server/account/schema.sql) file. The migration locks account snapshots during the backfill, keeps existing revisions, compares each rebuilt array with its source, and drops the old `dataset` column in the same transaction. Use a quiet period. If the lock times out, retry the script. If validation or another statement fails, the transaction rolls back and the updated Function can continue using the legacy schema. [Neon SQL Editor](https://neon.com/docs/get-started/query-with-neon-sql-editor)
+
+5. In SQL Editor, check that the first two columns below show the table names and `legacy_column_removed` is `true`. Sign in with a verified test account, check its existing data and category order, then edit an expense and a category and confirm they reload after signing out and back in. Existing app builds can use the same Function URL.
+
+   ```sql
+   SELECT to_regclass('monoso.categories') AS categories,
+          to_regclass('monoso.transactions') AS transactions,
+          NOT EXISTS (
+              SELECT 1 FROM information_schema.columns
+              WHERE table_schema = 'monoso' AND table_name = 'datasets' AND column_name = 'dataset'
+          ) AS legacy_column_removed;
+   ```
+
+   After the cutover, keep the updated Function deployed. A Function build from before this change expects the removed column. Restoring a pre-migration database branch also rewinds any later database writes.
 
 ## 4. Connect and build the native app
 

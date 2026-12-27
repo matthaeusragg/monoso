@@ -85,8 +85,8 @@
 
     <rect class="server-card" x="682" y="530" width="324" height="140" rx="12"/>
     <text class="heading" x="700" y="562">Postgres</text>
-    <text class="body" x="700" y="586">monoso · datasets and import IDs</text>
-    <text class="body" x="700" y="607">monoso · account deletion receipts</text>
+    <text class="body" x="700" y="586">monoso · categories and transactions</text>
+    <text class="body" x="700" y="607">monoso · settings, revisions and receipts</text>
     <text class="body" x="700" y="628">neon_auth · identities and sessions</text>
     <text class="source" x="700" y="651">server/account/schema.sql</text>
 

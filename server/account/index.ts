@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { Pool, type PoolClient } from '@neondatabase/serverless';
 import type { AccountUser, DatasetSnapshot, DatasetSyncResult } from '../../services/account/api';
-import { emptyDataset, importDataset, type Dataset } from '../../services/account/dataset';
+import { importDataset, type Dataset } from '../../services/account/dataset';
+import { readDataset, saveDataset } from './storage';
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
@@ -106,29 +107,21 @@ async function withAccount<T>(id: string, action: (db: PoolClient) => Promise<T>
   }
 }
 
-async function withDataset<T>(user: AccountUser, action: (db: PoolClient, current: DatasetSnapshot) => Promise<T>) {
+async function withDataset<T>(user: AccountUser, action: (
+  db: PoolClient, current: DatasetSnapshot, save: (dataset: Dataset) => Promise<DatasetSnapshot>,
+) => Promise<T>) {
   if (!user.emailVerified) throw new RequestError(403, 'Confirm your email to access account data.');
   return withAccount(user.id, async db => {
     // Serialize writes per account so concurrent retries cannot replace one another.
     const pending = await db.query('SELECT 1 FROM monoso.deletions WHERE user_id = $1', [user.id]);
     if (pending.rowCount) throw new RequestError(409, 'Account deletion is pending.');
-    const data = await db.query<DatasetSnapshot>('SELECT dataset, revision FROM monoso.datasets WHERE user_id = $1', [user.id]);
-    return action(db, data.rows[0] ?? { dataset: emptyDataset, revision: null });
+    const { snapshot, legacy } = await readDataset(db, user.id);
+    return action(db, snapshot, dataset => saveDataset(db, user.id, dataset, snapshot, legacy));
   });
 }
 
-async function saveDataset(db: PoolClient, id: string, dataset: Dataset): Promise<DatasetSnapshot> {
-  const { rows } = await db.query<DatasetSnapshot>(
-    `INSERT INTO monoso.datasets (user_id, dataset) VALUES ($1, $2)
-     ON CONFLICT (user_id) DO UPDATE SET dataset = EXCLUDED.dataset, revision = EXCLUDED.revision
-     RETURNING dataset, revision`,
-    [id, JSON.stringify(dataset)],
-  );
-  return rows[0];
-}
-
 function importGuest(user: AccountUser, dataset: Dataset, operation: string, source: string) {
-  return withDataset(user, async (db, current) => {
+  return withDataset(user, async (db, current, save) => {
     const inserted = await db.query(
       'INSERT INTO monoso.imports (user_id, operation) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING operation',
       [user.id, operation],
@@ -136,7 +129,7 @@ function importGuest(user: AccountUser, dataset: Dataset, operation: string, sou
     // A prior success may have lost its response. Return current data without replaying it.
     if (!inserted.rowCount) return current;
     const merged = importDataset(current.revision === null ? null : current.dataset, dataset, source);
-    return saveDataset(db, user.id, merged);
+    return save(merged);
   });
 }
 
@@ -148,11 +141,11 @@ function syncDataset(user: AccountUser, body: Record<string, unknown>) {
   if (dataset !== undefined && (revision === undefined || !validDataset(dataset))) {
     throw new RequestError(400, 'The account dataset is invalid.');
   }
-  return withDataset<DatasetSyncResult>(user, async (db, current) => {
+  return withDataset<DatasetSyncResult>(user, async (_db, current, save) => {
     // A competing import or sync advanced the revision. Return its data for reconciliation.
     if (revision !== current.revision) return { status: 'snapshot', ...current };
     if (dataset === undefined) return { status: 'unchanged' };
-    return { status: 'saved', ...await saveDataset(db, user.id, dataset) };
+    return { status: 'saved', ...await save(dataset) };
   });
 }
 
