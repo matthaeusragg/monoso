@@ -4,13 +4,13 @@
     {
       "id": "account-creation-sign-in",
       "title": "Account creation and email sign-in",
-      "status": "pr-open",
+      "status": "merged",
       "feature_branch": "feature/account-creation-sign-in",
       "target_branch": "develop",
       "spec": "documentation/feature/account-creation-sign-in.md",
       "created_at": "2026-12-04",
-      "updated_at": "2026-12-26",
-      "summary": "PR #12 is open against develop. Replaced the deprecated account stack initialRouteName with anchor and added a 30-second cooldown after initial and resent password-change codes. Jest and lint pass; native delivery and full account-flow rollout checks remain open."
+      "updated_at": "2026-12-27",
+      "summary": "PR #12 merged into develop on 2026-12-26. The account flow includes the account stack anchor and a 30-second password-change code cooldown. Native delivery and full account-flow rollout checks remain open."
     },
     {
       "id": "chart-rendering",
@@ -33,6 +33,17 @@
       "created_at": "2026-12-21",
       "updated_at": "2026-12-21",
       "summary": "Merged in PR #9: organize the three tabs, move secondary routes into the root stack, use descriptive category routes and one transaction detail route, standardize fixed-header screens, add bottom scroll clearance, and round list endpoints consistently."
+    },
+    {
+      "id": "continuous-cloud-sync",
+      "title": "Continuous account data sync",
+      "status": "ready-for-review",
+      "feature_branch": "feature/account-creation-sign-in",
+      "target_branch": "develop",
+      "spec": null,
+      "created_at": "2026-12-26",
+      "updated_at": "2026-12-27",
+      "summary": "The Account screen shows confirmed sync status and retry times, with Sync now using the automatic scheduler. Jest, lint, the Android export, and the mocked Account screen flow pass."
     }
   ]
 }

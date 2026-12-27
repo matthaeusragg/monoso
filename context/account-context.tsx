@@ -1,19 +1,29 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { randomUUID } from 'expo-crypto';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode, type SetStateAction } from 'react';
+import { AppState } from 'react-native';
 import { AccountApiError, createAccountApi, type AccountUser, type Credentials } from '@/services/account/api';
-import { emptyDataset, importDataset, sameData, type Dataset } from '@/services/account/dataset';
+import { emptyDataset, sameData, type Dataset } from '@/services/account/dataset';
 import { clearSession, nativeAccounts, readSession, saveSession, type SavedSession } from '@/services/account/secure-session';
+import { editDataset, exchangeDataset, reconcileDataset, type DatasetCache } from '@/services/account/sync';
 
 const storageKey = 'monoso.datasets.v1';
 const legacyKeys = ['transactions', 'categories', 'settings'] as const;
 const api = createAccountApi(process.env.EXPO_PUBLIC_MONOSO_ACCOUNT_URL);
+const refreshInterval = 60_000;
+type LocalAccount = DatasetCache & {
+  id: string;
+  activationId: string;
+  user: AccountUser;
+  lastSyncedAt?: number;
+  lastAttemptAt?: number;
+};
 
 type LocalData = {
   guest: Dataset;
   importOperation?: string;
   guestSource?: string;
-  account?: { id: string; activationId: string; user: AccountUser; dataset: Dataset; dirty: boolean; cloudLoaded: boolean };
+  account?: LocalAccount;
 };
 
 async function loadLocal(): Promise<LocalData> {
@@ -33,30 +43,27 @@ async function loadLocal(): Promise<LocalData> {
   return local;
 }
 
-function withCloudData(account: NonNullable<LocalData['account']>, user: AccountUser, remote: Dataset) {
-  // Merge offline first-run edits when an existing server dataset becomes available.
-  const merged = account.dirty && !account.cloudLoaded && !sameData(remote, emptyDataset)
-    ? importDataset(remote, account.dataset, randomUUID())
-    : account.dirty ? account.dataset : remote;
-  const dataset = account.dirty && !sameData(account.dataset.settings, emptyDataset.settings)
-    ? { ...merged, settings: account.dataset.settings }
-    : merged;
-  return { ...account, user, dataset, cloudLoaded: true };
-}
-
 const expired = (error: unknown) => error instanceof AccountApiError && error.status === 401;
+const syncUnavailable = (error: unknown) => error instanceof AccountApiError && error.status === 404;
 const errorText = (error: unknown) => error instanceof Error ? error.message : 'Something went wrong. Try again.';
+const isForeground = () => AppState.currentState !== 'background' && AppState.currentState !== 'inactive';
 
 function useAccountState() {
   const [local, setLocal] = useState<LocalData>({ guest: emptyDataset });
   const state = useRef(local);
   const [ready, setReady] = useState(false);
   const [notice, setNotice] = useState('');
+  const [syncNotice, setSyncNotice] = useState('');
+  const [syncing, setSyncing] = useState(false);
+  const [nextAttemptAt, setNextAttemptAt] = useState<number>();
+  const [foreground, setForeground] = useState(isForeground);
   const [session, setSession] = useState<SavedSession | null>(null);
   const [pending, setPending] = useState<Credentials | null>(null);
   const [busy, setBusy] = useState(false);
   const operationLock = useRef(false);
   const writeQueue = useRef<Promise<void>>(Promise.resolve());
+  const syncFlight = useRef<Promise<void> | null>(null);
+  const syncControls = useRef<{ now: () => void; soon: () => void } | null>(null);
 
   const showLocal = useCallback((value: LocalData) => {
     state.current = value;
@@ -103,12 +110,7 @@ function useAccountState() {
             const user = await api.session(restored.token);
             if (!mounted) return;
             if (user.id !== restored.accountId || (savedLocal.account.cloudLoaded && !user.emailVerified)) return;
-            const needsCloud = user.emailVerified && !savedLocal.account.cloudLoaded;
-            const account = needsCloud
-              ? withCloudData(savedLocal.account, user, await api.load(restored.token))
-              : { ...savedLocal.account, user };
-            if (!mounted) return;
-            await commit({ ...savedLocal, account });
+            await commit({ ...savedLocal, account: { ...savedLocal.account, user } });
             if (mounted) setSession(restored);
           }
         }
@@ -116,7 +118,9 @@ function useAccountState() {
         if (!mounted) return;
         if (restored && savedLocal.account?.activationId === restored.activationId && !expired(error) && !restored.closing) {
           setSession(restored);
-          setNotice('You’re viewing account data saved on this device. Try again when you’re online.');
+          if (!savedLocal.account.user.emailVerified) {
+            setNotice('You’re viewing account data saved on this device. Try again when you’re online.');
+          }
         } else {
           setNotice(errorText(error));
         }
@@ -130,15 +134,134 @@ function useAccountState() {
 
   const account = session && local.account?.activationId === session.activationId ? local.account : null;
   const user = account?.user ?? null;
+  const dirty = account?.dirty ?? false;
+  const canSync = ready && !!user?.emailVerified && !session?.deletion && !session?.closing;
   const guestHasData = !sameData(local.guest, emptyDataset);
   const dataset = account && !session?.deletion && !session?.closing ? account.dataset : local.guest;
+
+  useEffect(() => {
+    if (!nativeAccounts) return;
+    const subscription = AppState.addEventListener('change', status => {
+      setForeground(status === 'active');
+      if (status !== 'active') setNextAttemptAt(undefined);
+    });
+    return () => subscription.remove();
+  }, []);
+
+  useEffect(() => {
+    if (!canSync || !foreground || !session || busy) return;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let retryDelay = 2_000;
+    const saved = session;
+    const latest = () => state.current.account?.activationId === saved.activationId ? state.current.account : undefined;
+
+    async function exchange() {
+      let attempted = false;
+      try {
+        const initial = latest();
+        if (!initial) return;
+        // Wait for edits to reach device storage so a restart can recover an interrupted upload.
+        await writeQueue.current.catch(() => persist(state.current));
+        await exchangeDataset(initial, (revision, dataset) => {
+          const current = latest();
+          if (current) {
+            attempted = true;
+            showLocal({ ...state.current, account: { ...current, lastAttemptAt: Date.now() } });
+          }
+          return api.sync(saved.token, revision, dataset);
+        }, latest, async account => {
+          const next = { ...state.current, account: { ...account, lastSyncedAt: account.dirty ? account.lastSyncedAt : Date.now() } };
+          showLocal(next);
+          await persist(next);
+        });
+        setSyncNotice('');
+      } catch (error) {
+        if (attempted && latest()) await persist(state.current).catch(() => {});
+        if (expired(error)) {
+          setSession(null);
+          setSyncNotice('');
+          setNotice(errorText(error));
+          await clearSession().catch(() => {});
+        } else if (error instanceof AccountApiError && error.status === 403) {
+          const account = latest();
+          if (account) {
+            const next = { ...state.current, account: { ...account, user: { ...account.user, emailVerified: false } } };
+            showLocal(next);
+            await persist(next).catch(() => {});
+          }
+          setSyncNotice('');
+        } else if (syncUnavailable(error)) {
+          setSyncNotice('Automatic cloud sync is unavailable on this server. Your account changes are saved on this device.');
+        } else {
+          setSyncNotice(error instanceof AccountApiError && error.status < 500 && error.status !== 429
+            ? error.message : 'Cloud sync is temporarily unavailable. monoso will try again automatically.');
+        }
+        throw error;
+      }
+    }
+
+    function schedule(delay: number) {
+      if (stopped) return;
+      clearTimeout(timer);
+      setNextAttemptAt(Date.now() + delay);
+      timer = setTimeout(tick, delay);
+    }
+
+    async function tick() {
+      if (stopped) return;
+      clearTimeout(timer);
+      setNextAttemptAt(undefined);
+      if (operationLock.current || !isForeground()) return;
+      let delay = refreshInterval;
+      try {
+        if (!syncFlight.current) {
+          setSyncing(true);
+          syncFlight.current = exchange().finally(() => {
+            syncFlight.current = null;
+            setSyncing(false);
+          });
+        }
+        await syncFlight.current;
+        retryDelay = 2_000;
+        if (latest()?.dirty) delay = 500;
+      } catch (error) {
+        if (expired(error) || (error instanceof AccountApiError && error.status === 403)) return;
+        if (!syncUnavailable(error)) {
+          delay = retryDelay;
+          retryDelay = Math.min(retryDelay * 2, refreshInterval);
+        }
+      }
+      schedule(delay);
+    }
+
+    syncControls.current = {
+      now: () => { if (!syncFlight.current) void tick(); },
+      soon: () => { if (!syncFlight.current) schedule(500); },
+    };
+    // On resume, let an unfinished request determine when another attempt can start.
+    if (syncFlight.current) void tick();
+    else schedule(500);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      syncControls.current = null;
+    };
+  }, [canSync, foreground, session, busy, persist, showLocal]);
+
+  useEffect(() => {
+    if (dirty) syncControls.current?.soon();
+  }, [dirty]);
 
   async function run<T>(action: () => Promise<T>) {
     if (operationLock.current) return;
     operationLock.current = true;
     setBusy(true);
+    setNextAttemptAt(undefined);
     setNotice('');
     try {
+      // Account operations wait for the in-flight response before switching or clearing the cache.
+      await syncFlight.current?.catch(() => {});
       return await action();
     } finally {
       operationLock.current = false;
@@ -149,12 +272,14 @@ function useAccountState() {
   function update<K extends keyof Dataset>(key: K, value: SetStateAction<Dataset[K]>) {
     if (!ready || operationLock.current || session?.deletion || session?.closing) return;
     const current = state.current;
-    const target = account && current.account ? current.account.dataset : current.guest;
+    const active = account && current.account?.activationId === account.activationId ? current.account : undefined;
+    if (account && !active) return;
+    const target = active?.dataset ?? current.guest;
     const next = typeof value === 'function' ? value(target[key]) : value;
     if (sameData(target[key], next)) return;
     const updated = { ...target, [key]: next };
-    const newState: LocalData = account && current.account
-      ? { ...current, account: { ...current.account, dataset: updated, dirty: true } }
+    const newState: LocalData = active
+      ? { ...current, account: { ...active, ...editDataset(active, updated) } }
       : { ...current, guest: updated, importOperation: undefined };
     showLocal(newState);
     void persist(newState).catch(() => setNotice('Couldn’t save your changes on this device. Free space and try again.'));
@@ -167,7 +292,7 @@ function useAccountState() {
       throw new Error('Another account has changes saved only on this device. Sign in to that account to review them first.');
     }
     const saved: SavedSession = { token: credentials.token, accountId: credentials.user.id, activationId: randomUUID() };
-    let cloud = emptyDataset;
+    let cloud;
     if (choice === 'import') {
       // Persist both IDs before upload so a retry can safely resume the same import.
       const operation = current.importOperation ?? randomUUID();
@@ -177,16 +302,13 @@ function useAccountState() {
     } else if (credentials.user.emailVerified) {
       cloud = await api.load(saved.token);
     }
-    const dataset = existing?.dirty
-      ? choice === 'import'
-        ? importDataset(existing.dataset, cloud, randomUUID())
-        : existing.dataset
-      : cloud;
+    const cache = existing ?? { dataset: emptyDataset, dirty: false, cloudLoaded: false };
+    const reconciled = cloud ? reconcileDataset(cache, cloud) : cache;
     await saveSession(saved);
     await commit({
       guest: emptyDataset,
-      account: { id: saved.accountId, activationId: saved.activationId, user: credentials.user, dataset, dirty: existing?.dirty ?? false,
-        cloudLoaded: credentials.user.emailVerified },
+      account: { ...existing, ...reconciled, ...((cloud && !reconciled.dirty) && { lastSyncedAt: Date.now() }),
+        id: saved.accountId, activationId: saved.activationId, user: credentials.user },
     });
     setSession(saved);
     setPending(null);
@@ -246,8 +368,8 @@ function useAccountState() {
         setPending({ ...pending, user: verified });
       } else if (account && session) {
         const verified = await api.verify(session.token, code);
-        const remote = await api.load(session.token);
-        await commit({ ...state.current, account: withCloudData(account, verified, remote) });
+        const current = state.current;
+        if (current.account) await commit({ ...current, account: { ...current.account, user: verified } });
       }
     });
   }
@@ -259,12 +381,13 @@ function useAccountState() {
     await commit({ guest: emptyDataset });
     await clearSession();
     setSession(null);
+    setSyncNotice('');
   }
 
   function signOut(discard: boolean) {
     return run(async () => {
       if (!session || session.deletion) return;
-      if (account?.dirty && !discard) throw new Error('Confirm that you want to discard changes saved only on this device.');
+      if (state.current.account?.dirty && !discard) throw new Error('Confirm that you want to discard changes saved only on this device.');
       if (!session.closing) await api.signOut(session.token);
       await close(session);
     });
@@ -273,7 +396,14 @@ function useAccountState() {
   function changePassword(email: string, code: string, password: string) {
     return run(async () => {
       await api.reset(email, code, password);
-      if (session) await close(session);
+      if (session && state.current.account?.dirty) {
+        // The password reset revokes the session. Keep pending data for the next sign-in.
+        setSession(null);
+        setSyncNotice('');
+        await clearSession();
+      } else if (session) {
+        await close(session);
+      }
     });
   }
 
@@ -306,8 +436,13 @@ function useAccountState() {
   }
 
   return {
-    ready, notice, dataset, update, user, pending: pending?.user, guestHasData, busy,
-    deletionPending: !!session?.deletion, closing: !!session?.closing, dirty: account?.dirty ?? false,
+    ready, notice: notice || syncNotice, dataset, update, user, pending: pending?.user, guestHasData, busy,
+    deletionPending: !!session?.deletion, closing: !!session?.closing, dirty,
+    sync: account && canSync ? {
+      syncing, nextAttemptAt, lastSyncedAt: account.lastSyncedAt, lastAttemptAt: account.lastAttemptAt,
+      allSynced: account.cloudLoaded && !dirty,
+      syncNow: () => syncControls.current?.now(),
+    } : undefined,
     enabled: nativeAccounts && !!process.env.EXPO_PUBLIC_MONOSO_ACCOUNT_URL,
     authenticate, finish, cancel, sendVerification, verify, signOut, deleteAccount, inactiveChanges, discardInactiveChanges,
     requestReset: (email: string) => run(() => api.requestReset(email)),

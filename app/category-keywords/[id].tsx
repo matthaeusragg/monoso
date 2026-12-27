@@ -25,11 +25,12 @@ const CategoryKeywords = () => {
     const insets = useSafeAreaInsets();
     const colorSchemeKey = useColorScheme() === 'dark' ? 'dark' : 'light';
     const { categories, setCategories } = useCategories();
-    const getThisCategory = () => categories.find(c => c.id === id);
-    const [ localCategory, setLocalCategory] = useState<Category | undefined>(getThisCategory());
+    const saved = categories.find(c => c.id === id);
+    const [draft, setDraft] = useState<{ base: Category; value: Category }>();
+    const localCategory = saved && (draft?.value ?? saved);
     
     const [addKeywordModalVisible, setAddKeywordModalVisible] = useState(false);
-    const hasChanges = localCategory ? !isDeepEqual(localCategory, getThisCategory()) : false;
+    const hasChanges = !!(localCategory && draft);
     
     // intercept router.back()
     const { confirmBack, allowNextNavigation } = useConfirmBackNavigation(hasChanges);
@@ -40,17 +41,25 @@ const CategoryKeywords = () => {
       );
     }
 
+    const editCategory = (update: (category: Category) => Category) => {
+      setDraft(current => {
+        const base = current?.base ?? localCategory;
+        const value = update(current?.value ?? base);
+        return isDeepEqual(base, value) ? undefined : { base, value };
+      });
+    };
+
     const addKeyword = (value : string) => {
         if(!value.trim()) return;
-        setLocalCategory(prev => prev ? ({...prev, keywords : [...prev.keywords, { id: Date.now().toString(), word: value.trim() } ]}) : prev);
+        editCategory(category => ({...category, keywords : [...category.keywords, { id: Date.now().toString(), word: value.trim() } ]}));
       }
 
     const changeColor = (color : string) => {
-        setLocalCategory(prev => prev ? ({...prev, color: color}) : prev);
+        editCategory(category => ({...category, color}));
     }
 
     const removeKeyword = (keywordId : string) => {
-        setLocalCategory(prev => prev ? ({...prev,keywords: prev.keywords.filter(k => k.id !== keywordId) }) : prev);
+        editCategory(category => ({...category, keywords: category.keywords.filter(k => k.id !== keywordId) }));
     }
 
     const saveToGlobalCategories = () => {

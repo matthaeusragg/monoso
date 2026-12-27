@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { Pool, type PoolClient } from '@neondatabase/serverless';
-import type { AccountUser } from '../../services/account/api';
+import type { AccountUser, DatasetSnapshot, DatasetSyncResult } from '../../services/account/api';
 import { emptyDataset, importDataset, type Dataset } from '../../services/account/dataset';
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
@@ -106,28 +106,53 @@ async function withAccount<T>(id: string, action: (db: PoolClient) => Promise<T>
   }
 }
 
-async function accountData(user: AccountUser, incoming?: { dataset: Dataset; operation: string; source: string }) {
+async function withDataset<T>(user: AccountUser, action: (db: PoolClient, current: DatasetSnapshot) => Promise<T>) {
   if (!user.emailVerified) throw new RequestError(403, 'Confirm your email to access account data.');
   return withAccount(user.id, async db => {
     // Serialize writes per account so concurrent retries cannot replace one another.
     const pending = await db.query('SELECT 1 FROM monoso.deletions WHERE user_id = $1', [user.id]);
     if (pending.rowCount) throw new RequestError(409, 'Account deletion is pending.');
-    const data = await db.query('SELECT dataset FROM monoso.datasets WHERE user_id = $1', [user.id]);
-    const existing = (data.rows[0]?.dataset ?? null) as Dataset | null;
-    if (!incoming) return existing ?? emptyDataset;
+    const data = await db.query<DatasetSnapshot>('SELECT dataset, revision FROM monoso.datasets WHERE user_id = $1', [user.id]);
+    return action(db, data.rows[0] ?? { dataset: emptyDataset, revision: null });
+  });
+}
 
+async function saveDataset(db: PoolClient, id: string, dataset: Dataset): Promise<DatasetSnapshot> {
+  const { rows } = await db.query<DatasetSnapshot>(
+    `INSERT INTO monoso.datasets (user_id, dataset) VALUES ($1, $2)
+     ON CONFLICT (user_id) DO UPDATE SET dataset = EXCLUDED.dataset, revision = EXCLUDED.revision
+     RETURNING dataset, revision`,
+    [id, JSON.stringify(dataset)],
+  );
+  return rows[0];
+}
+
+function importGuest(user: AccountUser, dataset: Dataset, operation: string, source: string) {
+  return withDataset(user, async (db, current) => {
     const inserted = await db.query(
       'INSERT INTO monoso.imports (user_id, operation) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING operation',
-      [user.id, incoming.operation],
+      [user.id, operation],
     );
     // A prior success may have lost its response. Return current data without replaying it.
-    if (!inserted.rowCount) return existing ?? emptyDataset;
-    const merged = importDataset(existing, incoming.dataset, incoming.source);
-    await db.query(
-      'INSERT INTO monoso.datasets VALUES ($1, $2) ON CONFLICT (user_id) DO UPDATE SET dataset = EXCLUDED.dataset',
-      [user.id, JSON.stringify(merged)],
-    );
-    return merged;
+    if (!inserted.rowCount) return current;
+    const merged = importDataset(current.revision === null ? null : current.dataset, dataset, source);
+    return saveDataset(db, user.id, merged);
+  });
+}
+
+function syncDataset(user: AccountUser, body: Record<string, unknown>) {
+  const { dataset, revision } = body;
+  if (revision !== undefined && revision !== null && (typeof revision !== 'string' || !UUID.test(revision))) {
+    throw new RequestError(400, 'Invalid dataset revision.');
+  }
+  if (dataset !== undefined && (revision === undefined || !validDataset(dataset))) {
+    throw new RequestError(400, 'The account dataset is invalid.');
+  }
+  return withDataset<DatasetSyncResult>(user, async (db, current) => {
+    // A competing import or sync advanced the revision. Return its data for reconciliation.
+    if (revision !== current.revision) return { status: 'snapshot', ...current };
+    if (dataset === undefined) return { status: 'unchanged' };
+    return { status: 'saved', ...await saveDataset(db, user.id, dataset) };
   });
 }
 
@@ -198,11 +223,12 @@ async function deleteAccount(cookie: string, body: Record<string, unknown>) {
 async function handle(request: Request) {
   if (request.method !== 'POST') return reply({ message: 'Method not allowed.' }, 405);
   const path = new URL(request.url).pathname.slice(1);
+  const tooLarge = path === 'sync' ? 'This account dataset exceeds the sync limit.' : 'This guest dataset exceeds the import limit.';
   if (Number(request.headers.get('content-length')) > maxRequestSize) {
-    return reply({ message: 'This guest dataset exceeds the import limit.' }, 413);
+    return reply({ message: tooLarge }, 413);
   }
   const raw = await request.text();
-  if (raw.length > maxRequestSize) return reply({ message: 'This guest dataset exceeds the import limit.' }, 413);
+  if (Buffer.byteLength(raw) > maxRequestSize) return reply({ message: tooLarge }, 413);
   const body: Record<string, unknown> = JSON.parse(raw);
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw new RequestError(400, 'Invalid account request.');
   const cookie = request.headers.get('Authorization')?.match(/^Bearer (.+)$/)?.[1];
@@ -256,12 +282,15 @@ async function handle(request: Request) {
       }
       return reply(await session(cookie));
     case 'dataset':
-      return reply(await accountData(user));
+      return reply(await withDataset(user, async (_db, current) => body.versioned === true ? current : current.dataset));
+    case 'sync':
+      return reply(await syncDataset(user, body));
     case 'import': {
       const operation = readString(body, 'operation', 36);
       const source = readString(body, 'source', 36);
       if (!UUID.test(operation) || !UUID.test(source) || !validDataset(body.dataset)) throw new RequestError(400, 'The guest dataset is invalid.');
-      return reply(await accountData(user, { dataset: body.dataset, operation, source }));
+      const current = await importGuest(user, body.dataset, operation, source);
+      return reply(body.versioned === true ? current : current.dataset);
     }
     default:
       return reply({ message: 'Account action not found.' }, 404);

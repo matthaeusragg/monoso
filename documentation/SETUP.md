@@ -1,6 +1,6 @@
 # Set up monoso from a fresh clone
 
-Guest expense tracking runs locally and can be previewed in a browser. To create an account, sign in, or import guest data into the cloud, run an Android or iOS development build against a deployed Neon `account` Function. The app connects to that Function over HTTPS.
+Guest expense tracking runs locally and can be previewed in a browser. Account sign-in and cloud sync use an Android or iOS development build and a deployed Neon `account` Function over HTTPS.
 
 ## 1. Install and run in guest mode
 
@@ -57,6 +57,8 @@ Copy the `invocation_url` for step 4. In the selected branch's **Better Auth** s
 
 After Auth is enabled, open the Neon **SQL Editor**, select the same branch and database used by Auth and the Function (normally `neondb`), and run [`server/account/schema.sql`](../server/account/schema.sql) as the database owner. The SQL creates the `monoso` tables for datasets, import operations, and deletion receipts. It references `neon_auth."user"`, which Managed Better Auth creates. If you run the file with `psql`, use the owner's direct connection string for that branch and database, with `ON_ERROR_STOP=1`. [Neon SQL Editor](https://neon.com/docs/get-started/query-with-neon-sql-editor) · [Neon connection pooling](https://neon.com/docs/connect/connection-pooling)
 
+When upgrading an existing deployment for continuous sync, reapply the same SQL file to add revisions to existing datasets. Then redeploy the `account` Function. The app can sign in and import guest data while the older Function is still deployed. It keeps account edits on the device until continuous sync is available.
+
 ## 4. Connect and build the native app
 
 Create `.env.local` in the repository root with the Function's HTTPS base URL. Replace the placeholder with the invocation URL from your chosen branch.
@@ -90,7 +92,8 @@ If you change the Function URL, fully reload the app so Metro bundles the new va
    ```
 
 2. In **monoso dev**, add a sample guest expense. Open **Account**, create an account with a test address, confirm the email using the code, and choose **Sync guest data to this account**. Confirm that the expense appears in account mode.
-3. Relaunch the app to check session restore. Sign out and sign back in to check that the imported expense reloads from Neon. Edits made in account mode after the import are saved on that device. Sign-out asks for confirmation before discarding those edits.
+3. Change an expense, a category, and a setting after sign-in. Relaunch the app to check session restore. Sign out and sign back in to check that your changes reload from Neon. On a second device signed into the same account, return the app to the foreground or allow up to a minute for a refresh.
+4. Take the app offline, make another edit, and relaunch. Check that the edit is still available and that sign-out asks before discarding pending changes. Reconnect with the app in the foreground and check that the edit syncs to the second device.
 4. To check the rest of the account flow, request a password reset and check the test inbox. Try account deletion with a disposable account if you configured the management key.
 
 | Symptom | Check |

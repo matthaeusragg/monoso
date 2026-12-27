@@ -2,9 +2,10 @@ import CategoryInputDialog from '@/components/input-dialogs/category-input-dialo
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { className } from '@/constants/classNames';
 import colors from '@/constants/nativewindColors';
+import { randomUUID } from 'expo-crypto';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, ScrollView, Text, TouchableOpacity, useColorScheme, View } from 'react-native';
+import { Alert, Platform, ScrollView, Text, TouchableOpacity, useColorScheme, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useAnimatedRef } from 'react-native-reanimated';
 import StandardScreen from '@/components/screens/standard-screen';
@@ -14,6 +15,7 @@ import { HeaderIconButton } from '@/components/navigation/header-icon-button';
 import { useCategories } from '@/context/category-context';
 import { isDeepEqual } from '@/functions/handling';
 import { getListEdgeRounding } from '@/functions/list-styles';
+import { mergeRecords } from '@/services/account/sync';
 import { Category } from '@/types/models';
 
 const CategoriesTab = () => {
@@ -27,7 +29,7 @@ const CategoriesTab = () => {
   const [listWidth, setListWidth] = useState(0);
   // the categories used on this screen, save globally only upon clicking "Save" or when adding
   const [categoryDraft, setCategoryDraft] = useState({ source: categories, value: categories });
-  const localCategories = categoryDraft.source === categories ? categoryDraft.value : categories;
+  const localCategories = useMemo(() => mergeRecords(categoryDraft.source, categoryDraft.value, categories), [categoryDraft, categories]);
   const [editMode, setEditMode] = useState(false);
   const [addCategoryModalVisible, setAddCategoryModalVisible] = useState(false);
   const hasChanges = useMemo(() => !isDeepEqual(localCategories, categories), [localCategories, categories]);
@@ -38,7 +40,7 @@ const CategoriesTab = () => {
    */
   const updateLocalCategories = (update: Category[] | ((current: Category[]) => Category[])) => {
     setCategoryDraft(current => {
-      const base = current.source === categories ? current.value : categories;
+      const base = mergeRecords(current.source, current.value, categories);
       const value = typeof update === 'function' ? update(base) : update;
       return { source: categories, value };
     });
@@ -114,8 +116,8 @@ const CategoriesTab = () => {
           className={hasChanges ? className.button.primary : className.button.secondary}
           onPress={() => {
             if(hasChanges) {
-              setCategories(localCategories);
-              setCategoryDraft({ source: localCategories, value: localCategories });
+              setCategories(current => mergeRecords(categoryDraft.source, categoryDraft.value, current));
+              setCategoryDraft({ source: categories, value: categories });
             }
             setEditMode(!editMode);
           }}>
@@ -148,7 +150,7 @@ const CategoriesTab = () => {
       title="Add Category"
       onCancel = {() => setAddCategoryModalVisible(false)}
       onSubmit = {(value : string, color : string) => {
-        addCategory({ id : Date.now().toString(), name: value.trim(), color : color, keywords: [] });
+        addCategory({ id: Platform.OS === 'web' ? Date.now().toString() : randomUUID(), name: value.trim(), color, keywords: [] });
         setAddCategoryModalVisible(false)
       }}
       showColorPicker = {true}>

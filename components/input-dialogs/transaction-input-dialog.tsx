@@ -2,7 +2,9 @@ import TransactionEditor from "@/components/groups/transaction-editor";
 import { useTransactions } from "@/context/transaction-context";
 import { validateTransaction } from "@/functions/handling";
 import { Transaction } from "@/types/models";
+import { randomUUID } from "expo-crypto";
 import React, { useState } from "react";
+import { Platform } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import InputDialog from "./input-dialog";
 
@@ -53,7 +55,7 @@ export default function TransactionInputDialog({
                 // if transaction is valid, add it
                 addTransactions({
                   ...transaction,
-                  id: Date.now().toString(),
+                  id: Platform.OS === "web" ? Date.now().toString() : randomUUID(),
                 });
                 onSubmit();
                 reset();
