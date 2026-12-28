@@ -34,6 +34,7 @@ jest.mock('@/components/account/account-flow', () => ({
 }));
 jest.mock('expo-router', () => ({
   useIsFocused: () => true,
+  useLocalSearchParams: () => ({}),
   useNavigation: jest.fn(),
   usePreventRemove: jest.fn(() => () => {}),
   useRouter: jest.fn(),

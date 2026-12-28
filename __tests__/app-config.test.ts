@@ -30,7 +30,18 @@ describe("app variants", () => {
     expect(config.android.adaptiveIcon).toEqual(baseConfig.android.adaptiveIcon);
   });
 
-  it("keeps production identifiers when the variant is unset or production", () => {
+  it("uses the dev scheme for a local config with a development bundle ID", () => {
+    delete process.env.APP_VARIANT;
+    const config = appConfig({
+      config: { ...baseConfig, ios: { ...baseConfig.ios, bundleIdentifier: "com.matthaeusragg.monoso.dev" } },
+    });
+
+    expect(config.scheme).toBe("monoso-dev");
+    expect(config.android.package).toBe("com.matthaeusragg.monoso.dev");
+    expect(config.ios.bundleIdentifier).toBe("com.matthaeusragg.monoso.dev");
+  });
+
+  it("keeps production identifiers for a default production config or an explicit production build", () => {
     for (const variant of [undefined, "production"]) {
       if (variant === undefined) {
         delete process.env.APP_VARIANT;
@@ -38,10 +49,11 @@ describe("app variants", () => {
         process.env.APP_VARIANT = variant;
       }
 
-      const config = appConfig({ config: baseConfig });
+      const bundleIdentifier = variant === undefined ? "com.matthaeusragg.monoso" : "com.matthaeusragg.monoso.dev";
+      const config = appConfig({ config: { ...baseConfig, ios: { ...baseConfig.ios, bundleIdentifier } } });
 
       expect(config.name).toBe(baseConfig.name);
-      expect(config.scheme).toBe(baseConfig.scheme);
+      expect(config.scheme).toBe("monoso");
       expect(config.android.package).toBe("com.matthaeusragg.monoso");
       expect(config.ios.bundleIdentifier).toBe("com.matthaeusragg.monoso");
     }

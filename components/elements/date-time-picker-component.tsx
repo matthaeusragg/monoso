@@ -38,28 +38,28 @@ const DateTimePickerComponent = ({timestamp, setTimestamp} : {timestamp : string
   return (
 
     <View className="flex-row justify-between">
-        <TouchableOpacity className="flex-row p-2 my-3 rounded-xl items-center justify-center" 
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Edit date" className="flex-row p-2 my-3 rounded-xl items-center justify-center"
             onPress={() => setShowDatePicker(true)}>
             <Text className="text-xl text-light-content-primary dark:text-dark-content-primary">
             {dayjs(timestamp).format('DD/MM/YYYY')}
             </Text>
             <View className="pl-2">
             <IconSymbol
-                name="edit"
+                name="pencil"
                 size={22}
                 color={isDark ? colors.dark.content.accent : colors.light.content.accent}
               />
             </View>
         </TouchableOpacity>
 
-        <TouchableOpacity className="flex-row p-2 my-2 rounded-xl items-center justify-center"
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Edit time" className="flex-row p-2 my-2 rounded-xl items-center justify-center"
             onPress={() => setShowTimePicker(true)}>
             <Text className="text-xl text-light-content-primary dark:text-dark-content-primary">
             {dayjs(timestamp).format('HH:mm')}
             </Text>
             <View className="pl-2">
             <IconSymbol
-                name="edit"
+                name="pencil"
                 size={22}
                 color={isDark ? colors.dark.content.accent : colors.light.content.accent}
               />

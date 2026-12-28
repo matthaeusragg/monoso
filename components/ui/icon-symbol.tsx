@@ -39,6 +39,14 @@ const MAPPING = {
   'eye': 'visibility',
   'eye.slash': 'visibility-off',
   'person.3.fill': 'people',
+  'plus': 'add',
+  'link': 'link',
+  'gearshape': 'settings',
+  'pencil': 'edit',
+  'checkmark': 'done',
+  'square.and.arrow.up': 'share',
+  'doc.on.doc': 'content-copy',
+  'xmark.circle': 'cancel',
 } as unknown as IconMapping;
 
 type IconSymbolProps = {

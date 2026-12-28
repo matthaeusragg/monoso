@@ -3,6 +3,8 @@ import { Pool, type PoolClient } from '@neondatabase/serverless';
 import type { AccountUser, DatasetSnapshot, DatasetSyncResult } from '../../services/account/api';
 import { importDataset, type Dataset } from '../../services/account/dataset';
 import { readDataset, saveDataset } from './storage';
+import { GroupError, readOperation } from '../groups/domain';
+import { applyOperation, guestIdentity, loadGroups, previewInvite, removeAccountGroups } from '../groups/storage';
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
@@ -177,7 +179,8 @@ async function deleteAccount(cookie: string, body: Record<string, unknown>) {
     const reauthenticated = userFrom(await reauth.json());
     const signOut = await auth('sign-out', {}, reauthCookie);
     if (!signOut.ok || reauthenticated.id !== user.id) throw new RequestError(503, 'Couldn’t confirm your identity. Try again.');
-    await withAccount(user.id, async db => {
+    const queued = await withAccount(user.id, async db => {
+      if (!await removeAccountGroups(db, user.id, operation, body.allowGroupClosure === true)) return false;
       // Block any new uploads and remove expense data atomically with queuing
       // the identity deletion. The job can be retried after an upstream timeout.
       await db.query('DELETE FROM monoso.imports WHERE user_id = $1', [user.id]);
@@ -186,7 +189,9 @@ async function deleteAccount(cookie: string, body: Record<string, unknown>) {
         'INSERT INTO monoso.deletions (operation, session_digest, user_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING',
         [operation, digest, user.id],
       );
+      return true;
     });
+    if (!queued) return reply({ status: 'group-closure-confirmation-required' });
     entry = (await lookup()).rows[0];
     if (!entry) throw new RequestError(409, 'Account deletion was already requested on another device.');
     if (entry.completed_at) return reply({ status: 'deleted' });
@@ -213,10 +218,32 @@ async function deleteAccount(cookie: string, body: Record<string, unknown>) {
   return reply({ status: finalized.rowCount || (await lookup()).rows[0]?.completed_at ? 'deleted' : 'pending' });
 }
 
+async function handleGroups(path: string, body: Record<string, unknown>, cookie?: string) {
+  const user = cookie ? await session(cookie) : null;
+  const identity = user ? { key: `account:${user.id}`, verified: user.emailVerified } : guestIdentity(body.guest);
+  return withAccount(user?.id ?? identity.key, async db => {
+    if (user) {
+      const { rows: [account] } = await db.query<{ available: boolean }>(
+        `SELECT EXISTS (SELECT 1 FROM neon_auth."user" WHERE id = $1)
+           AND NOT EXISTS (SELECT 1 FROM monoso.deletions WHERE user_id = $1) AS available`, [user.id],
+      );
+      if (!account?.available) throw new RequestError(401, 'Your session has ended. Sign in again.');
+    }
+    switch (path) {
+      case 'groups': return reply(await loadGroups(db, identity, body.history));
+      case 'group-change': return reply(await applyOperation(db, identity, readOperation(body.operation), body.invite));
+      case 'group-preview': return reply(await previewInvite(db, identity, body.invite));
+      default: throw new RequestError(404, 'Group action not found.');
+    }
+  });
+}
+
 async function handle(request: Request) {
   if (request.method !== 'POST') return reply({ message: 'Method not allowed.' }, 405);
   const path = new URL(request.url).pathname.slice(1);
-  const tooLarge = path === 'sync' ? 'This account dataset exceeds the sync limit.' : 'This guest dataset exceeds the import limit.';
+  const groupAction = path === 'groups' || path.startsWith('group-');
+  const tooLarge = groupAction ? 'This group request is too large.'
+    : path === 'sync' ? 'This account dataset exceeds the sync limit.' : 'This guest dataset exceeds the import limit.';
   if (Number(request.headers.get('content-length')) > maxRequestSize) {
     return reply({ message: tooLarge }, 413);
   }
@@ -224,8 +251,12 @@ async function handle(request: Request) {
   if (Buffer.byteLength(raw) > maxRequestSize) return reply({ message: tooLarge }, 413);
   const body: Record<string, unknown> = JSON.parse(raw);
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw new RequestError(400, 'Invalid account request.');
-  const cookie = request.headers.get('Authorization')?.match(/^Bearer (.+)$/)?.[1];
-  if (cookie && !SESSION_COOKIE.test(cookie)) throw new RequestError(401, 'Your session has ended. Sign in again.');
+  const authorization = request.headers.get('Authorization');
+  const cookie = authorization?.match(/^Bearer (.+)$/)?.[1];
+  if ((cookie && !SESSION_COOKIE.test(cookie)) || (groupAction && authorization && !cookie)) {
+    throw new RequestError(401, 'Your session has ended. Sign in again.');
+  }
+  if (groupAction) return handleGroups(path, body, cookie);
 
   if (path === 'sign-up' || path === 'sign-in') {
     const email = readString(body, 'email', 254).trim().toLowerCase();
@@ -295,6 +326,7 @@ export default {
     try {
       return await handle(request);
     } catch (error) {
+      if (error instanceof GroupError) return reply({ message: error.message, code: error.code }, error.status);
       if (error instanceof RequestError) return reply({ message: error.message }, error.status);
       if (error instanceof SyntaxError) return reply({ message: 'Invalid account request.' }, 400);
       return reply({ message: 'The account service is temporarily unavailable. Try again.' }, 503);

@@ -15,6 +15,7 @@ export default defineConfig({
         MONOSO_EMAIL_ENABLED: { value: process.env.MONOSO_EMAIL_ENABLED, required: false, onUndefined: "skip" },
         MONOSO_NEON_PROJECT_ID: { value: process.env.MONOSO_NEON_PROJECT_ID, required: false, onUndefined: "skip" },
         MONOSO_NEON_API_KEY: { value: process.env.MONOSO_NEON_API_KEY, required: false, onUndefined: "skip" },
+        MONOSO_GROUP_INVITE_KEY: { value: process.env.MONOSO_GROUP_INVITE_KEY, required: false, onUndefined: "skip" },
       },
     },
   },

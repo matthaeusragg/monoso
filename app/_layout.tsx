@@ -40,6 +40,14 @@ function RootLayout() {
         <Stack screenOptions={{ contentStyle: { backgroundColor: colors[isDarkMode ? 'dark' : 'light'].theme.background } }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="account" options={{ headerShown: false }} />
+          <Stack.Screen name="group-create" options={{ headerShown: false }} />
+          <Stack.Screen name="group-invite" options={{ headerShown: false }} />
+          <Stack.Screen name="group/[id]/index" options={{ headerShown: false }} />
+          <Stack.Screen name="group/[id]/activity" options={{ headerShown: false }} />
+          <Stack.Screen name="group/[id]/invitations" options={{ headerShown: false }} />
+          <Stack.Screen name="group/[id]/members" options={{ headerShown: false }} />
+          <Stack.Screen name="group/[id]/member/[memberId]" options={{ headerShown: false }} />
+          <Stack.Screen name="group/[id]/settings" options={{ headerShown: false }} />
           <Stack.Screen name="categories" options={{ headerShown: false }} />
           <Stack.Screen name="category-keywords/[id]" options={{ headerShown: false }} />
           <Stack.Screen name="category-analysis/[id]" options={{ headerShown: false }} />

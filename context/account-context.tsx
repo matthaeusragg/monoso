@@ -6,6 +6,7 @@ import { AccountApiError, createAccountApi, type AccountUser, type Credentials }
 import { emptyDataset, sameData, type Dataset } from '@/services/account/dataset';
 import { clearSession, nativeAccounts, readSession, saveSession, type SavedSession } from '@/services/account/secure-session';
 import { editDataset, exchangeDataset, reconcileDataset, type DatasetCache } from '@/services/account/sync';
+import { clearAccountGroups, useGroupSync } from './group-sync';
 
 const storageKey = 'monoso.datasets.v1';
 const legacyKeys = ['transactions', 'categories', 'settings'] as const;
@@ -100,6 +101,7 @@ function useAccountState() {
         if (!mounted) return;
         if (restored?.closing) {
           setSession(restored);
+          await clearAccountGroups(restored.accountId);
           await commit({ guest: emptyDataset });
           await clearSession();
           if (mounted) setSession(null);
@@ -134,6 +136,15 @@ function useAccountState() {
 
   const account = session && local.account?.activationId === session.activationId ? local.account : null;
   const user = account?.user ?? null;
+  const enabled = nativeAccounts && !!process.env.EXPO_PUBLIC_MONOSO_ACCOUNT_URL;
+  const groups = useGroupSync(api, ready && !session?.closing && !session?.deletion, enabled,
+    session ? { id: session.accountId, token: session.token } : null, busy, async token => {
+      if (session?.token !== token) return;
+      setSession(null);
+      setSyncNotice('');
+      setNotice('Your session has ended. Sign in again.');
+      await clearSession().catch(() => {});
+    });
   const dirty = account?.dirty ?? false;
   const canSync = ready && !!user?.emailVerified && !session?.deletion && !session?.closing;
   const guestHasData = !sameData(local.guest, emptyDataset);
@@ -261,9 +272,10 @@ function useAccountState() {
     setNotice('');
     try {
       // Account operations wait for the in-flight response before switching or clearing the cache.
-      await syncFlight.current?.catch(() => {});
+      await Promise.all([syncFlight.current?.catch(() => {}), groups.pause()]);
       return await action();
     } finally {
+      groups.resume();
       operationLock.current = false;
       setBusy(false);
     }
@@ -378,6 +390,7 @@ function useAccountState() {
     const closing = { ...saved, closing: true };
     await saveSession(closing);
     setSession(closing);
+    await clearAccountGroups(saved.accountId);
     await commit({ guest: emptyDataset });
     await clearSession();
     setSession(null);
@@ -387,7 +400,9 @@ function useAccountState() {
   function signOut(discard: boolean) {
     return run(async () => {
       if (!session || session.deletion) return;
-      if (state.current.account?.dirty && !discard) throw new Error('Confirm that you want to discard changes saved only on this device.');
+      if (!discard && (state.current.account?.dirty || await groups.hasPending())) {
+        throw new Error('Confirm that you want to discard changes saved only on this device.');
+      }
       if (!session.closing) await api.signOut(session.token);
       await close(session);
     });
@@ -396,7 +411,7 @@ function useAccountState() {
   function changePassword(email: string, code: string, password: string) {
     return run(async () => {
       await api.reset(email, code, password);
-      if (session && state.current.account?.dirty) {
+      if (session && (state.current.account?.dirty || await groups.hasPending())) {
         // The password reset revokes the session. Keep pending data for the next sign-in.
         setSession(null);
         setSyncNotice('');
@@ -407,7 +422,7 @@ function useAccountState() {
     });
   }
 
-  function deleteAccount(password?: string) {
+  function deleteAccount(password?: string, allowGroupClosure = false) {
     return run(async () => {
       if (!session) return;
       if (session.closing) {
@@ -419,13 +434,16 @@ function useAccountState() {
       await saveSession(saved);
       setSession(saved);
       try {
-        const result = await api.deleteAccount(saved.token, deletion, password);
+        const result = await api.deleteAccount(saved.token, deletion, password, allowGroupClosure);
         if (result.status === 'deleted') await close(saved);
         if (result.status === 'confirmation-required') {
           throw new AccountApiError(400, 'Enter your current password to confirm deletion.');
         }
+        if (result.status === 'group-closure-confirmation-required') {
+          throw new AccountApiError(409, 'One or more groups will close because you are their last active member.', 'group-closure');
+        }
       } catch (error) {
-        if (error instanceof AccountApiError && [400, 401, 429, 501].includes(error.status)) {
+        if (error instanceof AccountApiError && ([400, 401, 429, 501].includes(error.status) || error.code === 'group-closure')) {
           const restored: SavedSession = { ...saved, deletion: undefined };
           await saveSession(restored);
           setSession(restored);
@@ -437,13 +455,13 @@ function useAccountState() {
 
   return {
     ready, notice: notice || syncNotice, dataset, update, user, pending: pending?.user, guestHasData, busy,
-    deletionPending: !!session?.deletion, closing: !!session?.closing, dirty,
+    deletionPending: !!session?.deletion, closing: !!session?.closing, dirty: dirty || (!!account && groups.queued), groups,
     sync: account && canSync ? {
       syncing, nextAttemptAt, lastSyncedAt: account.lastSyncedAt, lastAttemptAt: account.lastAttemptAt,
-      allSynced: account.cloudLoaded && !dirty,
-      syncNow: () => syncControls.current?.now(),
+      allSynced: account.cloudLoaded && !dirty && !groups.queued,
+      syncNow: () => { syncControls.current?.now(); groups.refresh(); },
     } : undefined,
-    enabled: nativeAccounts && !!process.env.EXPO_PUBLIC_MONOSO_ACCOUNT_URL,
+    enabled,
     authenticate, finish, cancel, sendVerification, verify, signOut, deleteAccount, inactiveChanges, discardInactiveChanges,
     requestReset: (email: string) => run(() => api.requestReset(email)),
     reset: (email: string, code: string, password: string) => run(() => api.reset(email, code, password)),
