@@ -8,8 +8,11 @@
     "scheme": "monoso",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "bundleIdentifier": "com.matthaeusragg.monoso",
-      "supportsTablet": true
+      "bundleIdentifier": "com.matthaeusragg.monoso.dev",
+      "supportsTablet": true,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.matthaeusragg.monoso",

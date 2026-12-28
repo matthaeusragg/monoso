@@ -57,6 +57,15 @@ Copy the `invocation_url` for step 4. In the selected branch's **Better Auth** s
 
 After Auth is enabled, open the Neon **SQL Editor**, select the same branch and database used by Auth and the Function (normally `neondb`), and run [`server/account/schema.sql`](../server/account/schema.sql) as the database owner. It creates separate category and transaction tables, account settings and revision metadata, import operation IDs, and deletion receipts. It references `neon_auth."user"`, which Managed Better Auth creates. If you run the file with `psql`, use the owner's direct connection string for that branch and database, with `ON_ERROR_STOP=1`. [Neon SQL Editor](https://neon.com/docs/get-started/query-with-neon-sql-editor) · [Neon connection pooling](https://neon.com/docs/connect/connection-pooling)
 
+### Enable groups and invitations
+
+1. Rehearse on an isolated Neon branch. In its database, run [`server/groups/schema.sql`](../server/groups/schema.sql) as the owner. This additive migration can also run on an existing backend before updating its Function.
+2. Generate a branch-specific invite signing key with `openssl rand -hex 32`. Put the value in the Function deployment file as `MONOSO_GROUP_INVITE_KEY`. Keep that file private and reuse the same value across deployments. Changing the key invalidates outstanding links.
+3. Run `neon config plan --branch YOUR_BRANCH --env .env.neon` and review the plan. Then run `neon deploy --branch YOUR_BRANCH --env .env.neon --no-env-pull`. Check the invocation URL with `neon functions get account --branch YOUR_BRANCH`. [Function environment variables](https://neon.com/docs/compute/functions/environment-variables)
+4. Point a new iOS or Android development build at the rehearsal URL. Create a group with a verified test account and share a link. Join as a guest on another installation, change a setting offline, and reconnect to confirm the setting and Activity. Keep an older client pointed at the rehearsal Function long enough to check sign-in and expense sync. Rebuild the native app to register its invite scheme and include the application ID, clipboard, and network modules.
+
+After rehearsing, repeat the schema and Function steps on each backend you ship to. Generate and retain each backend's own signing key.
+
 ### Upgrade an existing Neon deployment
 
 1. Rehearse on a temporary Neon branch cloned from the target branch. Run the steps below on the rehearsal branch first, then repeat them for each existing backend you use, such as `develop` and `production`. The Git checkout supplies the new Function code, and `--branch` selects the Neon backend to upgrade. Use the existing `.env.neon` deployment settings for the branch. [Neon branching](https://neon.com/docs/introduction/branching)

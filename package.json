@@ -27,8 +27,10 @@
     "@shopify/flash-list": "~2.3.2",
     "dayjs": "^1.11.19",
     "expo": "^58.1.0",
+    "expo-application": "~58.1.2",
     "expo-build-properties": "~58.0.12",
     "expo-checkbox": "~58.0.2",
+    "expo-clipboard": "~58.0.4",
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.9",
     "expo-dev-client": "~58.0.22",
@@ -38,6 +40,7 @@
     "expo-image": "~58.0.19",
     "expo-linear-gradient": "~58.0.4",
     "expo-linking": "~58.0.17",
+    "expo-network": "~58.0.6",
     "expo-router": "~58.0.33",
     "expo-secure-store": "~58.0.3",
     "expo-splash-screen": "~58.0.15",
@@ -67,6 +70,7 @@
     "tslib": "^2.9.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.3.16",
     "@types/jest": "30.0.0",
     "@types/papaparse": "^5.5.2",
     "@types/react": "~19.3.0",

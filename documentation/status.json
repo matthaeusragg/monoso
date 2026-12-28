@@ -46,6 +46,17 @@
       "summary": "PR #13 is open against develop for automatic account sync and the Account screen's sync status, retry times, and Sync now action. All 71 tests and lint pass with the current lockfile."
     },
     {
+      "id": "group-management",
+      "title": "Groups and invitations",
+      "status": "ready-for-review",
+      "feature_branch": "feature/group-management",
+      "target_branch": "develop",
+      "spec": "documentation/feature/group-management.md",
+      "created_at": "2026-12-27",
+      "updated_at": "2026-12-28",
+      "summary": "Added labeled invitation action tags and tightened member status placement. 94 tests and lint passed. The browser interaction check was blocked by the workspace spend cap."
+    },
+    {
       "id": "normalize-neon-account-data",
       "title": "Separate Neon category and transaction storage",
       "status": "merged",

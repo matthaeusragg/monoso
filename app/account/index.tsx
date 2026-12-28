@@ -2,7 +2,7 @@ import { useAccountFlow } from '@/components/account/account-flow';
 import { AccountButton, AccountPage, AccountText, useAccountAction } from '@/components/account/account-page';
 import { className } from '@/constants/classNames';
 import { useAccount } from '@/context/account-context';
-import { useIsFocused, usePreventRemove, useRouter } from 'expo-router';
+import { useIsFocused, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useEffect, useEffectEvent } from 'react';
 import { Alert, Text, TouchableOpacity, View } from 'react-native';
 
@@ -13,6 +13,7 @@ export default function AccountScreen() {
   const flow = useAccountFlow();
   const router = useRouter();
   const focused = useIsFocused();
+  const { returnTo } = useLocalSearchParams<{ returnTo?: string }>();
   const { busy, error, submit } = useAccountAction();
   const needsVerification = !!account.pending && account.guestHasData && !account.pending.emailVerified;
 
@@ -30,6 +31,10 @@ export default function AccountScreen() {
   useEffect(() => {
     if (focused && !busy && flow.autoVerify && needsVerification && !account.inactiveChanges) sendInitialVerification();
   }, [focused, busy, flow.autoVerify, needsVerification, account.inactiveChanges]);
+
+  useEffect(() => {
+    if (focused && !busy && returnTo === 'group-create' && account.user?.emailVerified) router.dismissTo('/group-create');
+  }, [focused, busy, returnTo, account.user?.emailVerified, router]);
 
   function clearSetup() {
     flow.setAutoVerify(false);
@@ -68,6 +73,7 @@ export default function AccountScreen() {
     }
     Alert.alert('Discard unsynced changes?', 'Signing out will permanently remove any changes that are still waiting to sync.', [
       { text: 'Cancel', style: 'cancel' },
+      { text: 'Sync changes', onPress: () => account.sync ? account.sync.syncNow() : account.groups.refresh() },
       { text: 'Discard and sign out', style: 'destructive', onPress: () => completeSignOut(true) },
     ]);
   }
@@ -147,7 +153,10 @@ export default function AccountScreen() {
             {account.sync.syncing ? 'Syncing…' : 'Sync now'}
           </Text>
         </TouchableOpacity>
-      </View> : account.dirty && <AccountText>You have unsynced changes saved on this device.</AccountText>}
+      </View> : account.dirty && <>
+        <AccountText>You have unsynced changes saved on this device.</AccountText>
+        <AccountButton title="Sync now" disabled={account.groups.syncing} onPress={account.groups.refresh} />
+      </>}
       <AccountButton title="Change password" onPress={() => router.push('/account/change-password')} busy={busy} />
       <AccountButton title="Sign out" variant="destructive" onPress={signOut} busy={busy} />
       <AccountButton title="Delete account" variant="destructive" onPress={() => router.push('/account/delete-account')} busy={busy} />

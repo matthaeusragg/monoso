@@ -1,8 +1,9 @@
 import type { Dataset } from './dataset';
+import type { GroupOperation, GroupSnapshot, HistoryCursor, Preview } from '../groups/model';
 
 export type AccountUser = { id: string; email: string; emailVerified: boolean };
 export type Credentials = { user: AccountUser; token: string };
-export type DeletionResult = { status: 'pending' | 'deleted' | 'confirmation-required' };
+export type DeletionResult = { status: 'pending' | 'deleted' | 'confirmation-required' | 'group-closure-confirmation-required' };
 export type AccountDataset = { dataset: Dataset; revision?: string | null };
 export type DatasetSnapshot = Required<AccountDataset>;
 export type DatasetSyncResult = { status: 'unchanged' } | ({ status: 'snapshot' | 'saved' } & DatasetSnapshot);
@@ -30,10 +31,12 @@ export function validateCode(code: string) {
 }
 
 export class AccountApiError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(public status: number, message: string, public code?: string) {
     super(message);
   }
 }
+
+export class AccountConnectionError extends Error {}
 
 function readDataset(result: Dataset | DatasetSnapshot): AccountDataset {
   if (typeof result === 'object' && result !== null) {
@@ -66,12 +69,12 @@ export function createAccountApi(baseUrl: string | undefined, fetcher = fetch) {
       });
       result = await response.json().catch(() => null);
     } catch {
-      throw new Error('Couldn’t reach monoso. Check your connection and try again.');
+      throw new AccountConnectionError('Couldn’t reach monoso. Check your connection and try again.');
     } finally {
       clearTimeout(timeout);
     }
     if (!response.ok || !result) {
-      throw new AccountApiError(response.status, result?.message ?? 'The account service is temporarily unavailable. Try again.');
+      throw new AccountApiError(response.status, result?.message ?? 'The account service is temporarily unavailable. Try again.', result?.code);
     }
     return result;
   }
@@ -95,7 +98,13 @@ export function createAccountApi(baseUrl: string | undefined, fetcher = fetch) {
       request<DatasetSyncResult>('sync', { revision, dataset }, token),
     importGuest: async (token: string, operation: string, source: string, dataset: Dataset) =>
       readDataset(await request<Dataset | DatasetSnapshot>('import', { operation, source, dataset, versioned: true }, token)),
-    deleteAccount: (token: string, operation: string, password?: string) =>
-      request<DeletionResult>('delete', { operation, password }, token),
+    deleteAccount: (token: string, operation: string, password?: string, allowGroupClosure = false) =>
+      request<DeletionResult>('delete', { operation, password, allowGroupClosure }, token),
+    groups: (auth: { token?: string; guest?: string }, history: Record<string, HistoryCursor>) =>
+      request<GroupSnapshot & { shareTokens: Record<string, string> }>('groups', { guest: auth.guest, history }, auth.token),
+    groupChange: (auth: { token?: string; guest?: string }, operation: GroupOperation, invite?: string) =>
+      request<{ status: 'committed' }>('group-change', { guest: auth.guest, operation, invite }, auth.token),
+    groupPreview: (auth: { token?: string; guest?: string }, invite: string) =>
+      request<Preview>('group-preview', { guest: auth.guest, invite }, auth.token),
   };
 }

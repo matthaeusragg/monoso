@@ -1,14 +1,14 @@
-import { IconSymbol } from "@/components/ui/icon-symbol"; // adjust path if needed
+import { IconSymbol } from "@/components/ui/icon-symbol";
 import colors from "@/constants/nativewindColors";
-import { useRef, useState } from "react";
+import { useRef, useState, type ComponentRef } from "react";
 import { TextInput, TextInputProps, TouchableOpacity, useColorScheme, View } from "react-native";
 
-type CustomTextInputProps = TextInputProps;
+type CustomTextInputProps = TextInputProps & { onConfirm?: () => Promise<boolean> };
 
-export default function CustomTextInput({ value, onChangeText, ...props }: CustomTextInputProps) {
+export default function CustomTextInput({ value, onChangeText, onConfirm, editable = true, ...props }: CustomTextInputProps) {
   const isDark = useColorScheme() === "dark";
   const [isEditing, setIsEditing] = useState(false);
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   const hasValue = !!value;
 
@@ -22,10 +22,15 @@ export default function CustomTextInput({ value, onChangeText, ...props }: Custo
     inputRef.current?.blur();
   };
 
+  const confirmEdit = async () => {
+    if (!onConfirm || await onConfirm()) exitEditMode();
+  };
+
   return (
     <View className="flex-row items-center">
       <TouchableOpacity
         activeOpacity={1}
+        disabled={!editable}
         onPress={enterEditMode}
         className="flex-1"
       >
@@ -33,10 +38,10 @@ export default function CustomTextInput({ value, onChangeText, ...props }: Custo
           ref={inputRef}
           value={value}
           onChangeText={onChangeText}
-          onSubmitEditing={exitEditMode}
-          onBlur={exitEditMode}
+          onSubmitEditing={() => void confirmEdit()}
+          onBlur={onConfirm ? undefined : exitEditMode}
           returnKeyType="done"
-          editable={isEditing}
+          editable={editable && isEditing}
           {...props}
           className={`
             p-3 rounded-xl mb-3 mt-1 
@@ -52,15 +57,18 @@ export default function CustomTextInput({ value, onChangeText, ...props }: Custo
       </TouchableOpacity>
 
       {/* ICON AREA */}
-      {hasValue && (
+      {(hasValue || (isEditing && !!onConfirm)) && (
         <TouchableOpacity
-          onPress={isEditing ? exitEditMode : enterEditMode}
-          className="ml-2"
+          accessibilityRole="button"
+          accessibilityLabel={isEditing ? 'Confirm edit' : 'Edit text'}
+          disabled={!editable}
+          onPress={isEditing ? () => void confirmEdit() : enterEditMode}
+          className="ml-2 min-h-11 min-w-11 items-center justify-center"
         >
           {isEditing ? (
             <IconSymbol
               size={22}
-              name="done"
+              name="checkmark"
               color={
                 isDark
                   ? colors.dark.content.accent
@@ -70,7 +78,7 @@ export default function CustomTextInput({ value, onChangeText, ...props }: Custo
           ) : (
             <IconSymbol
               size={22}
-              name="edit"
+              name="pencil"
               color={
                 isDark
                   ? colors.dark.content.accent

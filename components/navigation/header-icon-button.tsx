@@ -6,7 +6,7 @@ import { TouchableOpacity, useColorScheme } from 'react-native';
 
 type HeaderIconButtonProps = {
   label: string;
-  icon: 'person.crop.circle' | 'arrow.left';
+  icon: 'person.crop.circle' | 'arrow.left' | 'plus' | 'link' | 'gearshape';
   onPress: () => void;
 };
 
@@ -14,7 +14,8 @@ export function HeaderIconButton({ label, icon, onPress }: HeaderIconButtonProps
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   return (
     <TouchableOpacity
-      className={icon === 'arrow.left' ? 'min-w-[48px] min-h-[48px] items-center justify-center rounded-full' : className.button.secondary}
+      className={icon === 'person.crop.circle' ? className.button.secondary
+        : 'min-w-[48px] min-h-[48px] items-center justify-center rounded-full'}
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
