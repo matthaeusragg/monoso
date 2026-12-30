@@ -1,6 +1,6 @@
 import { expect, jest, test } from '@jest/globals';
 import { draftFromSplit, previewAllocation } from '../services/groups/allocation-draft';
-import { splitExpense, type SplitMethod } from '../services/groups/ledger';
+import { applyLedger, emptyLedger, ledgerBalances, splitExpense, type FinancialInput, type SplitMethod } from '../services/groups/ledger';
 import { currencyCode, moneyDisplay, moneyLabel, parseMoney } from '../services/groups/money';
 import { schedulePaymentSuggestions, suggestPayments } from '../services/groups/suggestions';
 
@@ -25,16 +25,18 @@ test('payer and split drafts restore their inputs and preview amounts using the 
 
 test.each<[SplitMethod, number, number[], number[]]>([
   ['equal', 1000, [0, 0, 0], [334, 333, 333]],
+  ['equal', 1, [0, 0, 0], [1, 0, 0]],
   ['unequal', 12000, [6000, 4000, 2000], [6000, 4000, 2000]],
   ['percentage', 1200, [5000, 2500, 2500], [600, 300, 300]],
+  ['percentage', 1000, [3333, 3334, 3333], [333, 334, 333]],
   ['shares', 1200, [2, 1, 1], [600, 300, 300]],
   ['adjustment', 1200, [300, 0, 0], [600, 300, 300]],
   ['adjustment', 4, [0, 1, 1], [1, 2, 1]],
   ['shares', Number.MAX_SAFE_INTEGER, [Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER, 1],
     [4503599627370495, 4503599627370495, 1]],
-])('splits %s exactly and resolves rounding by stable member ID', (method, total, weights, owed) => {
+])('splits %s exactly for a total of %i', (method, total, weights, owed) => {
   const inputs = weights.map((amount, index) => ({ memberId: id(index), amount })).reverse();
-  expect(splitExpense(total, { method, inputs }).map(entry => entry.amount)).toEqual(owed);
+  expect(splitExpense(total, { method, inputs })).toEqual(owed.map((amount, index) => ({ memberId: id(index), amount })));
 });
 
 test('rejects invalid splits and enforces currency precision without float rounding', () => {
@@ -58,6 +60,44 @@ test('rejects invalid splits and enforces currency precision without float round
 });
 
 const nets = (amounts: number[]) => new Map(amounts.map((amount, index) => [id(index), BigInt(amount)]));
+
+function expenseLedger(expenses: FinancialInput[]) {
+  const members = [0, 1, 2].map(index => ({ id: id(index), name: String(index), status: 'active' as const }));
+  let ledger = emptyLedger;
+  for (const [index, financial] of expenses.entries()) {
+    ({ ledger } = applyLedger({ members, ledger }, {
+      kind: 'add-expense', id: id(10 + index), expense: { description: 'Trip expense', occurredAt: index, financial },
+    }, id(0), index));
+  }
+  return ledger;
+}
+
+test('exact shares net out an intermediary in a chain of expenses', () => {
+  const ledger = expenseLedger([
+    {
+      currency: 'EUR', total: 1001, payers: [{ memberId: id(0), amount: 1001 }],
+      split: { method: 'unequal', inputs: [{ memberId: id(0), amount: 501 }, { memberId: id(1), amount: 500 }] },
+    },
+    {
+      currency: 'EUR', total: 500, payers: [{ memberId: id(1), amount: 500 }],
+      split: { method: 'equal', inputs: [{ memberId: id(2), amount: 0 }] },
+    },
+  ]);
+  const balances = ledgerBalances(ledger).get('EUR')!;
+  expect(balances).toEqual(nets([500, 0, -500]));
+  expect(suggestPayments(balances)).toEqual([{ from: id(2), to: id(0), amount: 500n }]);
+});
+
+test('balances and suggested transfers stay exact above the safe integer range', () => {
+  const ledger = expenseLedger([Number.MAX_SAFE_INTEGER, 2].map(total => ({
+    currency: 'EUR', total, payers: [{ memberId: id(0), amount: total }],
+    split: { method: 'equal', inputs: [{ memberId: id(1), amount: 0 }] },
+  })));
+  const balances = ledgerBalances(ledger).get('EUR')!;
+  const expected = 9_007_199_254_740_993n;
+  expect(balances).toEqual(new Map([[id(0), expected], [id(1), -expected]]));
+  expect(suggestPayments(balances)).toEqual([{ from: id(1), to: id(0), amount: expected }]);
+});
 
 // Exhaustively try every debtor/creditor choice and every integer transfer
 // amount for these small balances. This does not assume a zero-sum partition.
