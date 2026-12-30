@@ -179,8 +179,9 @@ async function deleteAccount(cookie: string, body: Record<string, unknown>) {
     const reauthenticated = userFrom(await reauth.json());
     const signOut = await auth('sign-out', {}, reauthCookie);
     if (!signOut.ok || reauthenticated.id !== user.id) throw new RequestError(503, 'Couldn’t confirm your identity. Try again.');
-    const queued = await withAccount(user.id, async db => {
-      if (!await removeAccountGroups(db, user.id, operation, body.allowGroupClosure === true)) return false;
+    const closure = await withAccount(user.id, async db => {
+      const confirmation = await removeAccountGroups(db, user.id, operation, body.allowGroupClosure === true);
+      if (confirmation) return confirmation;
       // Block any new uploads and remove expense data atomically with queuing
       // the identity deletion. The job can be retried after an upstream timeout.
       await db.query('DELETE FROM monoso.imports WHERE user_id = $1', [user.id]);
@@ -189,9 +190,9 @@ async function deleteAccount(cookie: string, body: Record<string, unknown>) {
         'INSERT INTO monoso.deletions (operation, session_digest, user_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING',
         [operation, digest, user.id],
       );
-      return true;
+      return null;
     });
-    if (!queued) return reply({ status: 'group-closure-confirmation-required' });
+    if (closure) return reply(closure);
     entry = (await lookup()).rows[0];
     if (!entry) throw new RequestError(409, 'Account deletion was already requested on another device.');
     if (entry.completed_at) return reply({ status: 'deleted' });

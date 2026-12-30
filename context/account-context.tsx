@@ -440,7 +440,9 @@ function useAccountState() {
           throw new AccountApiError(400, 'Enter your current password to confirm deletion.');
         }
         if (result.status === 'group-closure-confirmation-required') {
-          throw new AccountApiError(409, 'One or more groups will close because you are their last active member.', 'group-closure');
+          throw new AccountApiError(409, result.openBalances
+            ? 'One or more groups with open balances will close because you are their last active member.'
+            : 'One or more groups will close because you are their last active member.', 'group-closure');
         }
       } catch (error) {
         if (error instanceof AccountApiError && ([400, 401, 429, 501].includes(error.status) || error.code === 'group-closure')) {

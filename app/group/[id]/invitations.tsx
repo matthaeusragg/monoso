@@ -1,7 +1,9 @@
 import { AccountButton, AccountText } from '@/components/account/account-page';
 import { TagButtonRow, type TagButton } from '@/components/containers/tag-button-row';
 import DateTimePickerComponent from '@/components/elements/date-time-picker-component';
-import { confirmGroupChange, groupDate, GroupMissing, GroupPage, GroupPanel, useGroupAction, useGroupEntry } from '@/components/groups/group-page';
+import { confirmGroupChange, groupDate, GroupMissing, GroupPage, useGroupAction, useGroupEntry } from '@/components/groups/group-page';
+import { GroupRow } from '@/components/groups/group-row';
+import { FloatingActionButton } from '@/components/navigation/floating-action-button';
 import InputDialog from '@/components/input-dialogs/input-dialog';
 import { className } from '@/constants/classNames';
 import type { GroupOperation, Invite } from '@/services/groups/model';
@@ -94,9 +96,10 @@ export default function GroupInvitationsScreen() {
     });
   }
 
-  return <GroupPage title="Invitations" subtitle={group.name} message={error || notice}>
-    <AccountButton title="Create invitation" variant="primary" disabled={disabled}
+  return <GroupPage title="Invitations" subtitle={group.name} message={error || notice} floatingAction={
+    <FloatingActionButton label="Create invitation" disabled={disabled}
       onPress={() => void submit(() => groups.enqueue({ kind: 'issue', id: randomUUID(), groupId }))} />
+  }>
     {group.invites.length === 0 && <AccountText>New invitations expire after seven days and allow unlimited joins by default.</AccountText>}
     {[...group.invites].reverse().map(invite => {
       const status = (invite.status === 'available' || invite.status === 'full') && invite.expiresAt <= now
@@ -116,7 +119,8 @@ export default function GroupInvitationsScreen() {
         { label: 'Share', icon: 'square.and.arrow.up', disabled, onPress: () => share(invite.id, false) },
         { label: 'Copy', icon: 'doc.on.doc', disabled, onPress: () => share(invite.id, true) },
       );
-      return <GroupPanel key={invite.id} title={`Invitation ${invite.id.slice(0, 8)}`}>
+      return <GroupRow key={invite.id}>
+        <Text className={className.text.subheading}>{`Invitation ${invite.id.slice(0, 8)}`}</Text>
         <AccountText>{statusText[status]} · Expires {groupDate(invite.expiresAt)}</AccountText>
         <AccountText>{invite.joins ?? 0} joined · {invite.maxJoins == null ? 'Unlimited joins' : `Limit ${invite.maxJoins}`}</AccountText>
         {editable && <TagButtonRow buttons={actions} />}
@@ -130,7 +134,7 @@ export default function GroupInvitationsScreen() {
             <AccountButton title="Decline request" disabled={disabled || pending} onPress={() => decide('decline', invite.id, request.requestId)} />
           </View>;
         })}
-      </GroupPanel>;
+      </GroupRow>;
     })}
     {editing && <InviteSettingsDialog invite={editing} groupId={groupId} enqueue={groups.enqueue} onClose={() => setEditing(null)} />}
   </GroupPage>;

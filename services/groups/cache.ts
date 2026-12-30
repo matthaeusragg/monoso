@@ -1,9 +1,15 @@
+import { applyLedger, emptyLedger, isLedgerEdit, ledgerBalances, memberNets, type ExpenseInput, type LedgerOperation } from './ledger';
 import { groupOwner, type Activity, type Change, type Group, type GroupOperation, type GroupSnapshot, type HistoryCursor, type Person, type Preview } from './model';
 
 export type SavedInvite = { id: string; groupId: string; inviteId: string; preview?: Preview };
-export type GroupFeedback = { id: string; message: string; draft?: string; linkId?: string };
+export type QueuedGroupOperation = GroupOperation & { expenseDraft?: ExpenseInput };
+export type GroupFeedback = {
+  id: string; message: string; draft?: string; linkId?: string;
+  ledgerDraft?: LedgerOperation & { groupId: string; expenseDraft?: ExpenseInput };
+  code?: string;
+};
 export type GroupCache = GroupSnapshot & {
-  queue: GroupOperation[];
+  queue: QueuedGroupOperation[];
   links: SavedInvite[];
   feedback: GroupFeedback[];
   shareKeys: string[];
@@ -28,7 +34,13 @@ export function reconcileGroups(cache: GroupCache, incoming: GroupSnapshot, ackn
     const older = oldestNew === undefined ? old.activity : old.activity.filter(entry => entry.order < oldestNew);
     return { ...group, activity: [...group.activity, ...older] };
   });
-  return { ...cache, groups, requests: incoming.requests, queue: cache.queue.filter(op => !acknowledged.has(op.id)) };
+  const active = new Set(groups.map(group => group.id));
+  const lost = new Set(cache.groups.filter(group => !active.has(group.id)).map(group => group.id));
+  return {
+    ...cache, groups, requests: incoming.requests,
+    queue: cache.queue.filter(op => !acknowledged.has(op.id) && !(lost.has(op.groupId) && isLedgerEdit(op))),
+    feedback: cache.feedback.filter(item => !item.ledgerDraft || active.has(item.ledgerDraft.groupId)),
+  };
 }
 
 export function draftInput(op: GroupOperation) {
@@ -48,7 +60,7 @@ export function draftInput(op: GroupOperation) {
 type LocalGroup = Group & { pending: boolean; pendingActivity: Activity[]; leaving?: boolean };
 export function visibleGroups(cache: GroupCache): LocalGroup[] {
   const groups = new Map<string, LocalGroup>(cache.groups.map(group => [group.id, {
-    ...group, members: [...group.members], invites: [...group.invites], pending: false, pendingActivity: [],
+    ...group, ledger: group.ledger ?? emptyLedger, members: [...group.members], invites: [...group.invites], pending: false, pendingActivity: [],
   }]));
   const addActivity = (group: LocalGroup, op: GroupOperation, changes: Change[], actor?: Person) => {
     group.pendingActivity.unshift({
@@ -96,6 +108,8 @@ export function visibleGroups(cache: GroupCache): LocalGroup[] {
       case 'remove-member': {
         const member = group.members.find(entry => entry.id === op.memberId);
         if (!member || (member.status === 'active' && groupOwner(group) !== group.me)) break;
+        if (member.status === 'name-only' && memberNets(ledgerBalances(group.ledger), op.memberId).length) break;
+        group.formerMembers = [...(group.formerMembers ?? []), { id: member.id, name: member.name }];
         group.members = group.members.filter(entry => entry.id !== op.memberId);
         group.invites = group.invites.map(invite => invite.issuedBy === op.memberId && invite.status !== 'revoked'
           ? { ...invite, status: 'pending-sync' }
@@ -141,8 +155,25 @@ export function visibleGroups(cache: GroupCache): LocalGroup[] {
         changes.push({ action: op.kind === 'approve' ? 'Approve join request' : 'Decline join request', person: request });
         break;
       }
+      default: {
+        try {
+          // Suggested payments are checked against the current results before
+          // submission and checked again under the server's group write lock.
+          const result = applyLedger({ ...group, members: financialMembers(group) }, op, group.me, 0, () => {});
+          group.ledger = result.ledger;
+          group.defaultCurrency = result.defaultCurrency;
+          changes.push(...result.changed);
+        } catch {
+          // Keep the queued input for the server to accept or reject. A
+          // change that cannot apply to the cached roster has no local effect.
+        }
+      }
     }
     if (changes.length) addActivity(group, op, changes, actor);
   }
   return [...groups.values()];
+}
+
+export function financialMembers(group: Group) {
+  return [...group.members, ...(group.formerMembers ?? []).map(member => ({ ...member, status: 'former' as const }))];
 }

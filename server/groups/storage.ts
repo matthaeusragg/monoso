@@ -1,5 +1,6 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import type { PoolClient } from '@neondatabase/serverless';
+import { hasOpenBalances, isLedgerEdit } from '../../services/groups/ledger';
 import { groupIdPattern, inviteTokenPattern, type Activity, type GroupOperation, type GroupSnapshot, type HistoryCursor } from '../../services/groups/model';
 import { forgetIdentity, GroupError, groupView, membership, mutate, preview, readGroup, requestView, type GroupState, type Identity, type SavedGroupState } from './domain';
 
@@ -29,6 +30,11 @@ export function inviteReference(token: unknown) {
 
 type GroupRow = { id: string; state: SavedGroupState | null };
 type LiveGroupRow = { id: string; state: GroupState };
+type ActivityPerson = Activity['actor'] & { attribution?: string };
+type StoredActivity = Omit<Activity, 'actor' | 'changes'> & {
+  actor: ActivityPerson;
+  changes: (Omit<Activity['changes'][number], 'person'> & { person?: ActivityPerson })[];
+};
 
 async function lockGroup(db: PoolClient, id: string) {
   // Lock the ID even before the row exists. Account deletion takes these
@@ -50,7 +56,7 @@ export async function loadGroups(db: PoolClient, identity: Identity, rawCursors:
   }
   // One statement gives the roster, permission check and activity a common
   // database snapshot. An anonymized history is sent again from the start.
-  const { rows } = await db.query<{ state: SavedGroupState; history: string; activity: Activity[] }>(
+  const { rows } = await db.query<{ state: SavedGroupState; history: string; activity: StoredActivity[] }>(
     `SELECT g.id, g.state, g.history, CASE
          WHEN (g.state->'members') @> $1::jsonb THEN COALESCE((
            SELECT jsonb_agg(a.entry ORDER BY a.event_order DESC)
@@ -84,7 +90,10 @@ export async function loadGroups(db: PoolClient, identity: Identity, rawCursors:
   const now = Date.now();
   for (const { state, history, activity } of normalized) {
     const member = membership(state, identity.key);
-    if (member) groups.push({ ...groupView(state, member, now, usernames), history, activity });
+    if (member) groups.push({ ...groupView(state, member, now, usernames), history, activity: activity.map(entry => ({
+      ...entry, actor: publicPerson(entry.actor),
+      changes: entry.changes.map(change => ({ ...change, person: change.person && publicPerson(change.person) })),
+    })) });
     const request = requestView(state, identity.key);
     if (request) requests.push(request);
   }
@@ -99,6 +108,10 @@ export async function loadGroups(db: PoolClient, identity: Identity, rawCursors:
     }
   }
   return { groups, requests, shareTokens };
+}
+
+function publicPerson({ id, name }: ActivityPerson) {
+  return { id, name };
 }
 
 export async function previewInvite(db: PoolClient, identity: Identity, token: unknown) {
@@ -133,23 +146,30 @@ async function saveMutation(db: PoolClient, row: GroupRow | undefined, groupId: 
       'INSERT INTO monoso.groups (id, state, last_order) VALUES ($1, $2, 1) RETURNING last_order', [groupId, state]);
 
   if (mutation.changes.length) {
-    const entry: Activity = { operation, order, savedAt: now, actor: mutation.actor, changes: mutation.changes };
+    const roster = mutation.state.members;
+    // A name-only member can be claimed again under the same ledger ID.
+    // Tag historical names so deletion can redact one identity's references.
+    function attributed(person: ActivityPerson): ActivityPerson {
+      return { ...person, attribution: roster.find(member => member.id === person.id)?.attribution };
+    }
+    const entry: StoredActivity = { operation, order, savedAt: now, actor: attributed(mutation.actor),
+      changes: mutation.changes.map(change => ({ ...change, person: change.person && attributed(change.person) })) };
     await db.query('INSERT INTO monoso.group_activity (group_id, event_order, entry) VALUES ($1, $2, $3)',
       [groupId, order, JSON.stringify(entry)]);
   }
   if (redact?.size) {
     await db.query(
       `UPDATE monoso.group_activity SET entry = jsonb_set(
-         CASE WHEN entry->'actor'->>'id' = ANY($2::text[])
+         CASE WHEN (entry->'actor'->>'id' || ':' || COALESCE(entry->'actor'->>'attribution', '')) = ANY($2::text[])
            THEN jsonb_set(entry, '{actor,name}', '"Deleted member"') ELSE entry END,
          '{changes}', (SELECT jsonb_agg(
-           CASE WHEN change->'person'->>'id' = ANY($2::text[])
+           CASE WHEN (change->'person'->>'id' || ':' || COALESCE(change->'person'->>'attribution', '')) = ANY($2::text[])
              THEN jsonb_set(change, '{person,name}', '"Deleted member"') ELSE change END ORDER BY position
          ) FROM jsonb_array_elements(entry->'changes') WITH ORDINALITY AS c(change, position))
        )
-       WHERE group_id = $1 AND (entry->'actor'->>'id' = ANY($2::text[]) OR EXISTS (
+       WHERE group_id = $1 AND ((entry->'actor'->>'id' || ':' || COALESCE(entry->'actor'->>'attribution', '')) = ANY($2::text[]) OR EXISTS (
          SELECT 1 FROM jsonb_array_elements(entry->'changes') AS c(change)
-         WHERE change->'person'->>'id' = ANY($2::text[])
+         WHERE (change->'person'->>'id' || ':' || COALESCE(change->'person'->>'attribution', '')) = ANY($2::text[])
        ))`, [groupId, [...redact]],
     );
   }
@@ -161,6 +181,10 @@ export async function applyOperation(db: PoolClient, identity: Identity, op: Gro
     if (ref.groupId !== op.groupId || ref.inviteId !== op.inviteId) throw inviteUnavailable();
   }
   const row = await lockGroup(db, op.groupId);
+  const state = row?.state ? readGroup(row.state) : null;
+  if (isLedgerEdit(op) && (!state || !membership(state, identity.key))) {
+    throw new GroupError(403, 'You no longer have access to this group.', 'access-ended');
+  }
   if (row) {
     const receipt = await db.query(
       'SELECT 1 FROM monoso.group_operations WHERE group_id = $1 AND identity = $2 AND operation = $3',
@@ -171,7 +195,7 @@ export async function applyOperation(db: PoolClient, identity: Identity, op: Gro
   }
   if (op.kind === 'issue' || op.kind === 'replace') signature(op.groupId, op.id);
   const now = await databaseTime(db);
-  const mutation = mutate(row?.state ? readGroup(row.state) : null, identity, op, now);
+  const mutation = mutate(state, identity, op, now);
   if (mutation) await saveMutation(db, row, op.groupId, op.id, mutation, now);
   await db.query('INSERT INTO monoso.group_operations (group_id, identity, operation) VALUES ($1, $2, $3)',
     [op.groupId, identity.key, op.id]);
@@ -183,28 +207,35 @@ export async function removeAccountGroups(db: PoolClient, userId: string, operat
   const { rows: [schema] } = await db.query<{ installed: boolean }>(
     "SELECT to_regclass('monoso.groups') IS NOT NULL AS installed",
   );
-  if (!schema?.installed) return true;
+  if (!schema?.installed) return null;
   const key = `account:${userId}`;
   const { rows } = await db.query<{ id: string }>(
     `SELECT id FROM monoso.groups
      WHERE (state->'members') @> $1::jsonb OR (state->'invites') @> $2::jsonb OR (state->'invites') @> $3::jsonb
+       OR (state->'members') @> $4::jsonb
      ORDER BY id`,
     [JSON.stringify([{ identity: key }]), JSON.stringify([{ uses: [{ recipient: key }] }]),
-      JSON.stringify([{ recipient: key }])],
+      JSON.stringify([{ recipient: key }]), JSON.stringify([{ priorIdentities: [{ identity: key }] }])],
   );
   const locked: LiveGroupRow[] = [];
   for (const { id } of rows) {
     const row = await lockGroup(db, id);
     if (row?.state) locked.push({ id, state: readGroup(row.state) });
   }
-  if (!allowClosure && locked.some(({ state }) => membership(state, key)
-    && state.members.filter(member => member.status === 'active').length === 1)) return false;
+  if (!allowClosure) {
+    const closing = locked.filter(({ state }) => membership(state, key)
+      && state.members.filter(member => member.status === 'active').length === 1);
+    if (closing.length) {
+      const openBalances = closing.some(({ state }) => hasOpenBalances(state.ledger));
+      return { status: 'group-closure-confirmation-required' as const, ...(openBalances && { openBalances }) };
+    }
+  }
 
   for (const row of locked) {
     const now = await databaseTime(db);
     const mutation = forgetIdentity(row.state, key);
-    await saveMutation(db, row, row.id, operation, mutation, now, mutation.ids);
+    await saveMutation(db, row, row.id, operation, mutation, now, mutation.attributions);
   }
   await db.query('DELETE FROM monoso.group_operations WHERE identity = $1', [key]);
-  return true;
+  return null;
 }

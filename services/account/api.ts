@@ -3,7 +3,8 @@ import type { GroupOperation, GroupSnapshot, HistoryCursor, Preview } from '../g
 
 export type AccountUser = { id: string; email: string; emailVerified: boolean };
 export type Credentials = { user: AccountUser; token: string };
-export type DeletionResult = { status: 'pending' | 'deleted' | 'confirmation-required' | 'group-closure-confirmation-required' };
+export type DeletionResult = { status: 'pending' | 'deleted' | 'confirmation-required' }
+  | { status: 'group-closure-confirmation-required'; openBalances?: boolean };
 export type AccountDataset = { dataset: Dataset; revision?: string | null };
 export type DatasetSnapshot = Required<AccountDataset>;
 export type DatasetSyncResult = { status: 'unchanged' } | ({ status: 'snapshot' | 'saved' } & DatasetSnapshot);

@@ -66,6 +66,12 @@ After Auth is enabled, open the Neon **SQL Editor**, select the same branch and 
 
 After rehearsing, repeat the schema and Function steps on each backend you ship to. Generate and retain each backend's own signing key.
 
+### Enable group expenses and settlements
+
+The ledger and its currency default live in the existing group state. Existing groups open with an empty ledger and an unset default. Backends with the groups schema already installed can deploy the updated account Function without another SQL migration.
+
+Deploy to an isolated branch using the Function steps above, then point iOS and Android development builds at that branch. Use the [group expenses verification checklist](feature/group-expenses.md#verification) to check a signed-in account and a guest on separate installations. Deploy the updated Function before distributing the app that exposes the ledger controls.
+
 ### Upgrade an existing Neon deployment
 
 1. Rehearse on a temporary Neon branch cloned from the target branch. Run the steps below on the rehearsal branch first, then repeat them for each existing backend you use, such as `develop` and `production`. The Git checkout supplies the new Function code, and `--branch` selects the Neon backend to upgrade. Use the existing `.env.neon` deployment settings for the branch. [Neon branching](https://neon.com/docs/introduction/branching)
