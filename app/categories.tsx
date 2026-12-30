@@ -1,11 +1,13 @@
 import CategoryInputDialog from '@/components/input-dialogs/category-input-dialog';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { className } from '@/constants/classNames';
-import colors from '@/constants/nativewindColors';
+import CategorySwatch from '@/components/elements/category-swatch';
+import { useAppTheme } from '@/hooks/use-app-theme';
 import { randomUUID } from 'expo-crypto';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, Platform, ScrollView, Text, TouchableOpacity, useColorScheme, View } from 'react-native';
+import { Alert, Platform, ScrollView, Text, View } from 'react-native';
+import TouchableOpacity from '@/components/elements/themed-touchable-opacity';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useAnimatedRef } from 'react-native-reanimated';
 import StandardScreen from '@/components/screens/standard-screen';
@@ -20,7 +22,7 @@ import { Category } from '@/types/models';
 
 const CategoriesTab = () => {
   const router = useRouter();
-  const colorSchemeKey = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const theme = useAppTheme();
   const insets = useSafeAreaInsets();
 
   // the globally used categories array
@@ -68,22 +70,24 @@ const CategoriesTab = () => {
   const renderItem = (item: Category, index: number) => {
     const rowRounding = getListEdgeRounding(index, localCategories.length);
     const rowStyle = {
-      backgroundColor: item.color ?? colors[colorSchemeKey].content.accent,
       minHeight: 48,
       paddingVertical: 0,
     };
     const rowContents = (
       <>
-        <Text className={className.text.item}>{item.name}</Text>
+        <View className="flex-1 flex-row items-center">
+          <CategorySwatch color={item.color} />
+          <Text className={`flex-1 ${className.text.item}`}>{item.name}</Text>
+        </View>
         {editMode && (
           <View className="flex-row">
             <Sortable.Handle>
               <View className={className.button.icon}>
-                <IconSymbol size={28} name="reorder" color={colors[colorSchemeKey].surface.sunken} />
+                <IconSymbol size={28} name="line.3.horizontal" color={theme.content.primary} />
               </View>
             </Sortable.Handle>
-            <TouchableOpacity onPress={() => handleRemoveLocalCategory(item)} className={className.button.icon}>
-              <IconSymbol size={28} name="delete" color={colors[colorSchemeKey].content.negative} />
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Delete ${item.name}`} onPress={() => handleRemoveLocalCategory(item)} className={className.button.icon}>
+              <IconSymbol size={28} name="trash" color={theme.content.error} />
             </TouchableOpacity>
           </View>
         )}
@@ -96,7 +100,8 @@ const CategoriesTab = () => {
       </View>
     ) : (
       <TouchableOpacity
-        className={`${className.item} ${rowRounding}`}
+        className={`${className.item} ${rowRounding} ${className.surface.press}`}
+        accessibilityRole="button"
         style={rowStyle}
         onPress={() => router.push(`/category-keywords/${item.id}`)}
       >
@@ -109,11 +114,13 @@ const CategoriesTab = () => {
     <StandardScreen title="Categories" leading={<HeaderIconButton label="Back" icon="arrow.left" onPress={() => router.back()} />} headerActions={
       <>
         {!editMode && (<TouchableOpacity className={className.button.secondary}
+          accessibilityRole="button" accessibilityLabel="Add category"
           onPress = {() => setAddCategoryModalVisible(true)}>
           <Text className="text-5xl text-center text-light-content-primary dark:text-dark-content-primary">{"+"}</Text>
         </TouchableOpacity>)}
         <TouchableOpacity
           className={hasChanges ? className.button.primary : className.button.secondary}
+          accessibilityRole="button" accessibilityLabel={editMode ? "Done editing categories" : "Edit categories"}
           onPress={() => {
             if(hasChanges) {
               setCategories(current => mergeRecords(categoryDraft.source, categoryDraft.value, current));
@@ -121,7 +128,7 @@ const CategoriesTab = () => {
             }
             setEditMode(!editMode);
           }}>
-          {editMode ? <IconSymbol size={28} name="done" color={ hasChanges ? colors[colorSchemeKey].content.onAccent : colors[colorSchemeKey].content.primary}/> : <IconSymbol size={28} name="edit" color={ colors[colorSchemeKey].content.primary } />}
+          {editMode ? <IconSymbol size={28} name="checkmark" color={ hasChanges ? theme.content.onAccent : theme.content.primary}/> : <IconSymbol size={28} name="pencil" color={ theme.content.primary } />}
         </TouchableOpacity>
       </>
     }>
@@ -133,7 +140,6 @@ const CategoriesTab = () => {
       >
         <Sortable.Flex
           flexDirection="column"
-          alignItems="stretch"
           width={listWidth || 'fill'}
           customHandle
           scrollableRef={scrollableRef}
@@ -149,8 +155,8 @@ const CategoriesTab = () => {
       <CategoryInputDialog visible={addCategoryModalVisible}
       title="Add Category"
       onCancel = {() => setAddCategoryModalVisible(false)}
-      onSubmit = {(value : string, color : string) => {
-        addCategory({ id: Platform.OS === 'web' ? Date.now().toString() : randomUUID(), name: value.trim(), color, keywords: [] });
+      onSubmit = {(value: string, color?: string) => {
+        addCategory({ id: Platform.OS === 'web' ? Date.now().toString() : randomUUID(), name: value.trim(), color: color ?? "", keywords: [] });
         setAddCategoryModalVisible(false)
       }}
       showColorPicker = {true}>
@@ -160,25 +166,3 @@ const CategoriesTab = () => {
 }
 
 export default CategoriesTab;
-
-// const className = classNameheet.create({
-//   container: { flex: 1, padding: 16 },
-//   header: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 16 },
-//   title: { fontSize: 24, fontWeight: 'bold' },
-//   item: { flexDirection: 'row', justifyContent: 'space-between', padding: 12, borderBottomWidth: 1 , backgroundColor: 'yellow'},
-//   itemText: { fontSize: 18 },
-//   delete: { color: 'red', marginLeft: 12 },
-//   addRow: { flexDirection: 'row', marginBottom: 12 },
-//   input: { flex: 1, borderWidth: 1, padding: 8, marginRight: 8 }
-// });
-
-// const styleClasses = {
-//   container: "flex-1 p-4",
-//   header: "flex-row justify-between mb-4",
-//   title: "text-2xl font-bold",
-//   item: "flex-row justify-between p-3 border-b bg-light-item dark:bg-dark-item",
-//   itemText: "text-lg text-light-content-onAccent dark:text-dark-content-onAccent",
-//   delete: "text-red-500 ml-3",
-//   addRow: "flex-row mb-3",
-//   input: "flex-1 border p-2 mr-2"
-// };

@@ -11,7 +11,8 @@ import { expenseParticipants, splitMethods, type SplitMethod } from '@/services/
 import { moneyDisplay, moneyInput } from '@/services/groups/money';
 import { useRouter } from 'expo-router';
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { Text, View } from 'react-native';
+import TextInput from '@/components/elements/themed-text-input';
 
 type Selection = { role: AllocationRole; initial: AllocationDraft; currency: string; total?: number; expenseId?: string };
 type DraftState = Partial<Record<AllocationRole, AllocationDraft>>;
@@ -105,7 +106,7 @@ function AllocationEditor({ selection }: { selection: Selection }) {
             <Text className={`${className.text.subheading} flex-1`}>{name}</Text>
             <View className="items-end">
               <View className="flex-row items-center gap-1">
-                <TextInput className="min-h-11 w-20 p-0 text-right text-lg text-light-content-primary dark:text-dark-content-primary"
+                <TextInput className={`min-h-11 w-20 rounded-lg border px-2 text-right text-lg text-light-content-primary dark:text-dark-content-primary ${className.outline.control} ${className.surface.inset} focus:border-light-outline-focus dark:focus:border-dark-outline-focus`}
                   accessibilityLabel={`${fieldLabel[mode]} for ${name}`} value={draft.values[member.id] ?? ''}
                   onChangeText={value => setDraft(current => {
                     const values = { ...current.values };

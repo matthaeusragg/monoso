@@ -24,7 +24,7 @@ export default function VerifyEmailScreen() {
   }
 
   return (
-    <AccountPage title="Enter confirmation code" busy={busy} message={error}>
+    <AccountPage title="Enter confirmation code" busy={busy} error={error}>
       {email && <>
         <AccountText>{`Confirm ${email} to access cloud expense data. Use the code from the latest confirmation email.`}</AccountText>
         <CodeField value={code} onChangeText={setCode} busy={busy} />

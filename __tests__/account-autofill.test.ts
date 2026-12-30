@@ -107,15 +107,15 @@ function settlePress() {
   return new Promise<void>(resolve => setImmediate(resolve));
 }
 
-test('sign out and delete use red secondary buttons', () => {
+test('sign out and delete use the destructive theme on secondary buttons', () => {
   mockAccount({ user: accountUser });
   renderToStaticMarkup(createElement(AccountScreen));
   for (const title of ['Sign out', 'Delete account']) {
     const { props } = button(title);
     expect(props.className).toContain('bg-light-surface-sunken');
-    expect(props.className).toContain('border-light-content-negative');
+    expect(props.className).toContain('border-light-content-error');
     expect(props.children).toEqual(expect.objectContaining({
-      props: expect.objectContaining({ className: expect.stringContaining('text-light-content-negative') }),
+      props: expect.objectContaining({ className: expect.stringContaining('text-light-content-error') }),
     }));
   }
 });

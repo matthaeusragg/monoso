@@ -98,7 +98,7 @@ const WrappedUnifiedList: React.FC<WrappedUnifiedListProps> = ({
         });
         currentIndex++;
 
-        section.data.forEach((item, itemIdx) => {
+        section.data.forEach((item: unknown, itemIdx: number) => {
           const itemKey = sectionListConfig.keyExtractor 
             ? sectionListConfig.keyExtractor(item, itemIdx)
             : `section-${sectionIdx}-item-${itemIdx}`;

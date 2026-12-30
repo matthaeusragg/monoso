@@ -43,7 +43,7 @@ export default function DeleteAccountScreen() {
   }
 
   return (
-    <AccountPage title="Delete account" busy={busy} message={error}>
+    <AccountPage title="Delete account" busy={busy} error={error}>
       <AccountText>This permanently deletes your monoso account, uploaded expense data, and any pending account changes on this device. Enter your password to confirm.</AccountText>
       {willCloseGroups && <AccountText>Any group where you are the last active member will close. Its expenses, payments, activity, and invitations will be retired.</AccountText>}
       {willCloseGroups && <AccountText>{closingGroups.some(group => hasOpenBalances(group.ledger))

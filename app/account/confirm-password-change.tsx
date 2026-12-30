@@ -39,7 +39,7 @@ export default function ConfirmPasswordChangeScreen() {
   }
 
   return (
-    <AccountPage title="Confirm password change" busy={busy} message={error}>
+    <AccountPage title="Confirm password change" busy={busy} error={error}>
       <AccountText>Enter the password change code from your email.</AccountText>
       <CodeField value={code} onChangeText={setCode} busy={busy} />
       <PasswordField label="New password" value={password} onChangeText={setPassword} busy={busy} isNew />

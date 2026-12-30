@@ -1,7 +1,8 @@
 import { className } from '@/constants/classNames';
 import React from 'react';
 import { FallbackProps } from "react-error-boundary";
-import { Text, TouchableOpacity, View } from 'react-native';
+import { Text, View } from 'react-native';
+import TouchableOpacity from '@/components/elements/themed-touchable-opacity';
 import { ScrollView } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -26,7 +27,7 @@ const FallbackComponent = ({ error, resetErrorBoundary }: FallbackProps) => {
             </Text>
         )
       }
-      <TouchableOpacity className={`${className.button.end}`} onPress={resetErrorBoundary}>
+      <TouchableOpacity className={className.button.secondary} accessibilityRole="button" onPress={resetErrorBoundary}>
         <Text className={className.text.subheading}>Retry</Text>
       </TouchableOpacity>
     </SafeAreaView>

@@ -4,16 +4,17 @@ import SettingsDialog from '@/components/input-dialogs/settings-dialog';
 import { getPeriodDates, PeriodNavigator } from '@/components/navigation/period-navigator';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { className } from '@/constants/classNames';
-import colors from '@/constants/nativewindColors';
+import { categoryDisplayColor } from '@/constants/categoryColors';
 import { useAnalytics } from '@/context/analytics-context';
 import { useCategories } from '@/context/category-context';
 import { useSettings } from '@/context/settings-context';
 import { useTransactions } from '@/context/transaction-context';
 import { categoryValue } from '@/functions/analytics';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useThemeScheme } from '@/hooks/use-app-theme';
 import { AnalyticsCategory } from '@/types/models';
 import React, { useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import TouchableOpacity from '@/components/elements/themed-touchable-opacity';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { twMerge } from 'tailwind-merge';
 import { useRouter } from 'expo-router';
@@ -21,7 +22,7 @@ import RecentTransactionsList from '@/components/containers/recent-transactions-
 import { HeaderIconButton } from '@/components/navigation/header-icon-button';
 
 export default function AnalysisTab () {
-  const isDarkMode = useColorScheme() === 'dark';
+  const scheme = useThemeScheme();
   const [settingsModalVisible, setSettingsModalVisible] = useState(false);
   const [optionsMenuVisible, setOptionsMenuVisible] = useState(false);
   const {settings} = useSettings();
@@ -43,7 +44,7 @@ export default function AnalysisTab () {
         type: settings.analyseIncomeInstead? "income" : "expenses", 
         considerSpread: settings.spreadIrregularTransactions
       })),
-      color: c.color ?? (isDarkMode ? colors.dark.content.accent : colors.light.content.accent)
+      color: categoryDisplayColor(c.color, scheme)
     })),
     // uncategorized entry
     {
@@ -58,7 +59,7 @@ export default function AnalysisTab () {
       })),
       id: "uncategorized",
       name: "Uncategorized",
-      color: (isDarkMode ? colors.dark.content.accent : colors.light.content.accent) 
+      color: categoryDisplayColor(undefined, scheme)
     }
   ].filter((ac) => ac.value !== 0);
 
@@ -74,7 +75,7 @@ export default function AnalysisTab () {
           accessibilityRole="button"
           accessibilityLabel="Analysis options"
           onPress = {() => setOptionsMenuVisible(true)}>
-          <IconSymbol size={28} name="ellipsis" color={(isDarkMode ? colors.dark.content.primary : colors.light.content.primary)} />
+          <IconSymbol size={28} name="ellipsis" />
         </TouchableOpacity>
       </CustomHeader>
 
@@ -93,7 +94,7 @@ export default function AnalysisTab () {
             </Text>)
           }
           <TouchableOpacity
-            className={`${className.card} w-full mt-4 p-4`}
+            className={`${className.card} w-full mt-4 p-4 ${className.surface.press}`}
             accessibilityRole="button"
             accessibilityLabel="Open all transactions"
             onPress={() => router.push('/transactions')}
@@ -124,12 +125,12 @@ export default function AnalysisTab () {
         animationType="fade"
         onRequestClose={() => setOptionsMenuVisible(false)}
       >
-        <View className="flex-1 bg-black/40 items-end px-4 pt-24">
+        <View className="flex-1 bg-light-surface-transparent dark:bg-dark-surface-transparent items-end px-4 pt-24">
           <Pressable className="absolute inset-0" accessibilityLabel="Close analysis options" onPress={() => setOptionsMenuVisible(false)} />
-          <View className="min-w-[220px] rounded-xl bg-light-surface-elevated dark:bg-dark-surface-elevated p-2 shadow-lg">
+          <View className={`min-w-[220px] rounded-xl ${className.surface.raised} p-2 shadow-lg ${className.surface.shadow}`}>
             <TouchableOpacity
               accessibilityRole="button"
-              className="px-4 py-3"
+              className={`rounded-lg px-4 py-3 ${className.surface.press}`}
               onPress={() => {
                 setOptionsMenuVisible(false);
                 router.push('/categories');
@@ -139,7 +140,7 @@ export default function AnalysisTab () {
             </TouchableOpacity>
             <TouchableOpacity
               accessibilityRole="button"
-              className="px-4 py-3"
+              className={`rounded-lg px-4 py-3 ${className.surface.press}`}
               onPress={() => {
                 setOptionsMenuVisible(false);
                 setSettingsModalVisible(true);

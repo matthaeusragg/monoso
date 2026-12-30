@@ -11,7 +11,7 @@ export default function ResetPasswordScreen() {
   const { busy, error, submit } = useAccountAction();
 
   return (
-    <AccountPage title="Reset password" busy={busy} message={error}>
+    <AccountPage title="Reset password" busy={busy} error={error}>
       <EmailField value={flow.email} onChangeText={flow.setEmail} busy={busy} forResetRequest />
       <AccountButton title="Send reset code" variant="primary" busy={busy}
         onPress={() => void submit(() => account.requestReset(flow.email), () => router.push('/account/confirm-reset'))} />

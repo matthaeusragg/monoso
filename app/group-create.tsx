@@ -25,7 +25,7 @@ export default function CreateGroupScreen() {
     });
   }
 
-  return <GroupPage title="Create group" message={error}>
+  return <GroupPage title="Create group" error={error}>
     {account.enabled && account.ready && (verified ? <>
       <GroupNameField label="Group name" value={name} onChangeText={setName} disabled={busy} />
       <GroupNameField label="Your display name" value={displayName} onChangeText={setDisplayName} disabled={busy} />

@@ -1,8 +1,8 @@
+import { useAppTheme } from '@/hooks/use-app-theme';
 import { className } from '@/constants/classNames';
-import colors from '@/constants/nativewindColors';
-import { useColorScheme } from '@/hooks/use-color-scheme';
 import React, { useState } from 'react';
-import { Text, TouchableOpacity, View, ViewProps } from 'react-native';
+import { Text, View, ViewProps } from 'react-native';
+import TouchableOpacity from '@/components/elements/themed-touchable-opacity';
 import { IconSymbol } from '../ui/icon-symbol';
 
 interface ExpandableRowProps extends React.PropsWithChildren<ViewProps> {
@@ -11,7 +11,7 @@ interface ExpandableRowProps extends React.PropsWithChildren<ViewProps> {
 }
 
 const ExpandableRow = ({children, title, expanded_initially=false, ...props} : ExpandableRowProps) => {
-  const colorScheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const themeColors = useAppTheme();
   const [ expanded, setExpanded ] = useState(expanded_initially);
   return (
     <View {...props}>
@@ -20,7 +20,7 @@ const ExpandableRow = ({children, title, expanded_initially=false, ...props} : E
             onPress={() => setExpanded(!expanded)}        
         >
             <Text className={className.text.paragraph}>{title}</Text>
-            <IconSymbol size={28} name = {expanded ? "chevron.up" : "chevron.down"} color={colors[colorScheme].content.secondary}/>     
+            <IconSymbol size={28} name = {expanded ? "chevron.up" : "chevron.down"} color={themeColors.content.secondary}/>
         </TouchableOpacity>
         {expanded && children}
     </View>

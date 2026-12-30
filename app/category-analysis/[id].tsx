@@ -3,7 +3,6 @@ import RenderItemTransactionContent from "@/components/elements/render-item-tran
 import { PeriodValueLineChartGroup } from "@/components/groups/period-value-line-chart-group";
 import { getPeriodDates, PeriodNavigator } from "@/components/navigation/period-navigator";
 import { className } from "@/constants/classNames";
-import colors from "@/constants/nativewindColors";
 import { useAnalytics } from "@/context/analytics-context";
 import { useCategories } from "@/context/category-context";
 import { useSettings } from "@/context/settings-context";
@@ -12,10 +11,10 @@ import { categoryValue, getIrregularTransactions } from "@/functions/analytics";
 import { AnalyticsPeriod, Transaction } from "@/types/models";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { Text, TouchableOpacity, useColorScheme, View } from "react-native";
+import { Text, View } from "react-native";
+import TouchableOpacity from "@/components/elements/themed-touchable-opacity";
 import { twMerge } from "tailwind-merge";
 
-import { numberToFixedLocaleString } from "@/functions/handling";
 import StandardScreen from "@/components/screens/standard-screen";
 import { HeaderIconButton } from "@/components/navigation/header-icon-button";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -28,18 +27,10 @@ export default function CategoryAnalysisScreen() {
     const { start, end } = getPeriodDates(periods, periodsIndex);
     const {transactions} = useTransactions();
     const {settings} = useSettings();
-    const isDarkMode = useColorScheme() === 'dark';
     const {categories} = useCategories();
     const router = useRouter();
     const insets = useSafeAreaInsets();
 
-    const getThisCategory = () => {
-      if(thisCategoryId === "uncategorized") {
-        return null;
-      }
-      return categories.filter(c => c.id === thisCategoryId)[0];
-    }
-    
     const analyticsPeriods : AnalyticsPeriod[] = [];
     for(let i=1;i<periods.length;i++) {
         const {start: start_i, end: end_i} = getPeriodDates(periods, i);
@@ -105,13 +96,15 @@ export default function CategoryAnalysisScreen() {
         const isLast = index === irregularTransactions.length - 1;
         return (
         <TouchableOpacity
-            className={`${isFirst ? "rounded-t-2xl" : ""} ${isLast ? "rounded-b-2xl" : ""} ${className.item}`}
-            style={{backgroundColor: getThisCategory()?.color ?? (isDarkMode ? colors.dark.content.accent : colors.light.content.accent)}}
+            className={`${isFirst ? "rounded-t-2xl" : ""} ${isLast ? "rounded-b-2xl" : ""} ${className.item} ${className.surface.press}`}
+            accessibilityRole="button"
             onPress={() => router.push(`/transaction/${item.transaction.id}`)}
         >
             <RenderItemTransactionContent
-                nametext={item.transaction.name}
-                amounttext={numberToFixedLocaleString(item.this_period_amount) + (item.transaction.currency ? " " + item.transaction.currency : "")}
+                name={item.transaction.name}
+                amount={item.this_period_amount}
+                currency={item.transaction.currency}
+                category={categories.find(category => category.id === item.transaction.category_id)}
             />
         </TouchableOpacity>)
     };
@@ -141,8 +134,6 @@ export default function CategoryAnalysisScreen() {
                     { component: <PeriodValueLineChartGroup
                         data={analyticsPeriods}
                         periods={periods}
-                        lineColor={isDarkMode ? '#60A5FA' : '#2563EB'}
-                        avgLineColor={isDarkMode ? '#F87171' : '#DC2626'}
                         initialPeriodsToShow={6}
                         onPointerActiveChange={setChartPointerActive}
                     />, sticky: false},

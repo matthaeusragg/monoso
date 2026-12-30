@@ -1,3 +1,4 @@
+import { useAppTheme } from '@/hooks/use-app-theme';
 import { SymbolView, SymbolViewProps, SymbolWeight } from 'expo-symbols';
 import { StyleProp, ViewStyle } from 'react-native';
 
@@ -10,14 +11,15 @@ export function IconSymbol({
 }: {
   name: SymbolViewProps['name'];
   size?: number;
-  color: string;
+  color?: string;
   style?: StyleProp<ViewStyle>;
   weight?: SymbolWeight;
 }) {
+  const theme = useAppTheme();
   return (
     <SymbolView
       weight={weight}
-      tintColor={color}
+      tintColor={color ?? theme.content.primary}
       resizeMode="scaleAspectFit"
       name={name}
       style={[

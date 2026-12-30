@@ -1,14 +1,12 @@
 import { className } from "@/constants/classNames";
-import colors from "@/constants/nativewindColors";
 import { useCategories } from "@/context/category-context";
-import { useColorScheme } from '@/hooks/use-color-scheme';
 import { Transaction } from "@/types/models";
 import React, { useMemo } from "react";
-import { Text, TouchableOpacity } from "react-native";
+import { Text } from "react-native";
+import TouchableOpacity from "@/components/elements/themed-touchable-opacity";
 import RenderItemTransactionContent from "../elements/render-item-transaction-content";
 import WrappedUnifiedList, { WrappedUnifiedListProps } from "./wrapped-unified-list";
 
-import { numberToFixedLocaleString } from "@/functions/handling";
 
 interface WrappedTransactionSectionListProps extends Omit<WrappedUnifiedListProps,"sectionListConfig"> {
     flexibleTransactions: { transaction: Transaction, override_amount?: number }[], onPress: (transaction : Transaction) => void
@@ -16,7 +14,6 @@ interface WrappedTransactionSectionListProps extends Omit<WrappedUnifiedListProp
 
 export default function WrappedTransactionSectionList({ flexibleTransactions, onPress, ...props}: WrappedTransactionSectionListProps ) {
     const { categories } = useCategories();
-    const isDarkMode = useColorScheme() === "dark";
 
 
     /** GROUP TRANSACTIONS BY DATE */
@@ -52,17 +49,15 @@ export default function WrappedTransactionSectionList({ flexibleTransactions, on
         const isLast = index === section.data.length - 1;
         return (
         <TouchableOpacity
-            className={`${isFirst ? "rounded-t-2xl" : ""} ${isLast ? "rounded-b-2xl" : ""} ${className.item}`}
-            style={{
-                backgroundColor:
-                categories.find((c) => c.id === item.transaction.category_id)?.color ??
-                (isDarkMode ? colors.dark.content.accent : colors.light.content.accent),
-            }}
+            className={`${isFirst ? "rounded-t-2xl" : ""} ${isLast ? "rounded-b-2xl" : ""} ${className.item} ${className.surface.press}`}
+            accessibilityRole="button"
             onPress={() => onPress(item.transaction)}
         >
             <RenderItemTransactionContent
-                nametext={item.transaction.name}
-                amounttext={numberToFixedLocaleString(item.override_amount ?? parseFloat(item.transaction.amount)) + (item.transaction.currency ? " " + item.transaction.currency : "")}
+                name={item.transaction.name}
+                amount={item.override_amount ?? parseFloat(item.transaction.amount)}
+                currency={item.transaction.currency}
+                category={categories.find(category => category.id === item.transaction.category_id)}
             />
         </TouchableOpacity>
     )};

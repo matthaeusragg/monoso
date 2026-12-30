@@ -1,6 +1,7 @@
 import "@/styles/global.css";
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
-import { Stack } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { useEffect } from 'react';
+import { Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import 'react-native-reanimated';
 
@@ -10,7 +11,7 @@ import { CategoryProvider } from '@/context/category-context';
 import { CurrencySelectionProvider } from '@/context/currency-selection';
 import { SettingsProvider } from '@/context/settings-context';
 import { TransactionProvider } from '@/context/transaction-context';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useThemeScheme } from '@/hooks/use-app-theme';
 
 import colors from "@/constants/nativewindColors";
 import { KeyboardProvider } from 'react-native-keyboard-controller';
@@ -20,15 +21,18 @@ export const unstable_settings = {
 };
 
 function RootLayout() {
-  const isDarkMode = useColorScheme() === 'dark';
-  const SchemeTheme = isDarkMode ? DarkTheme : DefaultTheme;
-  const CustomTheme = {
-    ...SchemeTheme, 
-    colors: {
-      ...SchemeTheme.colors,
-      ...colors[isDarkMode ? 'dark' : 'light'].theme, // overwrite what's provided in nativewindColors.ts
+  const scheme = useThemeScheme();
+  useEffect(() => {
+    if (Platform.OS === 'web') {
+      document.documentElement.classList.toggle('dark', scheme === 'dark');
     }
-  }
+  }, [scheme]);
+
+  const navigationColors = colors[scheme].theme;
+  const CustomTheme = {
+    ...(scheme === 'dark' ? DarkTheme : DefaultTheme),
+    colors: navigationColors,
+  };
 
   return (
     <KeyboardProvider>
@@ -39,7 +43,7 @@ function RootLayout() {
             <AnalyticsProvider>
       <ThemeProvider value={CustomTheme}>
         <CurrencySelectionProvider>
-        <Stack screenOptions={{ contentStyle: { backgroundColor: colors[isDarkMode ? 'dark' : 'light'].theme.background } }}>
+        <Stack screenOptions={{ contentStyle: { backgroundColor: navigationColors.background } }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="account" options={{ headerShown: false }} />
           <Stack.Screen name="group-create" options={{ headerShown: false }} />
@@ -63,7 +67,7 @@ function RootLayout() {
           <Stack.Screen name="transaction/[id]" options={{ headerShown: false }} />
         </Stack>
         </CurrencySelectionProvider>
-        <StatusBar style="auto" />
+        <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       </ThemeProvider>
       </AnalyticsProvider>
       </SettingsProvider>

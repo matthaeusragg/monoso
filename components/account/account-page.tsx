@@ -1,12 +1,14 @@
+import { useAppTheme } from '@/hooks/use-app-theme';
 import { HeaderIconButton } from '@/components/navigation/header-icon-button';
 import StandardScreen from '@/components/screens/standard-screen';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { className } from '@/constants/classNames';
-import colors from '@/constants/nativewindColors';
 import { useAccount } from '@/context/account-context';
 import { useNavigation, usePreventRemove, useRouter } from 'expo-router';
 import { useCallback, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, ScrollView, Text, TextInput, TouchableOpacity, View, useColorScheme } from 'react-native';
+import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import TextInput from '@/components/elements/themed-text-input';
+import TouchableOpacity from '@/components/elements/themed-touchable-opacity';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export function useAccountAction() {
@@ -57,12 +59,13 @@ export function useFinishAccountFlow() {
 }
 
 export function AccountPage({
-  title, children, busy = false, message,
+  title, children, busy = false, message, error,
 }: {
-  title: string; children?: ReactNode; busy?: boolean; message?: string;
+  title: string; children?: ReactNode; busy?: boolean; message?: string; error?: string;
 }) {
   const router = useRouter();
   const account = useAccount();
+  const theme = useAppTheme();
   const insets = useSafeAreaInsets();
 
   function goBack() {
@@ -75,12 +78,12 @@ export function AccountPage({
     <StandardScreen title={title} leading={<HeaderIconButton label="Back" icon="arrow.left" onPress={goBack} />}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: insets.bottom + 25 }}>
         <View className="gap-3">
-          {!account.ready ? <ActivityIndicator accessibilityLabel="Loading account" />
+          {!account.ready ? <ActivityIndicator color={theme.content.accent} accessibilityLabel="Loading account" />
             : !account.enabled ? <AccountText>Accounts are available in configured iOS and Android builds. You can continue using monoso as a guest.</AccountText>
             : children}
-          {busy && <ActivityIndicator accessibilityLabel="Working" />}
-          {!!(message || account.notice) && <Text accessibilityLiveRegion="polite" className={className.text.paragraph}>
-            {message || account.notice}
+          {busy && <ActivityIndicator color={theme.content.accent} accessibilityLabel="Working" />}
+          {!!(error || message || account.notice) && <Text accessibilityLiveRegion="polite" className={error ? className.text.error : className.text.paragraph}>
+            {error || message || account.notice}
           </Text>}
         </View>
       </ScrollView>
@@ -103,10 +106,11 @@ export function AccountButton({
 }: {
   title: string; onPress: () => void; variant?: keyof typeof buttonText; disabled?: boolean; busy?: boolean;
 }) {
+  const unavailable = busy || disabled;
   return (
-    <TouchableOpacity disabled={busy || disabled} accessibilityRole="button"
-      className={`${className.button[variant]}${disabled ? ' opacity-50' : ''}`} onPress={onPress}>
-      <Text className={buttonText[variant]}>{title}</Text>
+    <TouchableOpacity disabled={unavailable} accessibilityRole="button" accessibilityState={{ disabled: unavailable }}
+      className={className.button[unavailable ? "disabled" : variant]} onPress={onPress}>
+      <Text className={unavailable ? `text-lg font-semibold ${className.text.disabled}` : buttonText[variant]}>{title}</Text>
     </TouchableOpacity>
   );
 }
@@ -124,7 +128,7 @@ export function EmailField({ value, onChangeText, busy, readOnly = false, forRes
 export function PasswordField({ label, value, onChangeText, busy, isNew = false }:
   FieldProps & { label: string; isNew?: boolean }) {
   const [visible, setVisible] = useState(false);
-  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const themeColors = useAppTheme();
 
   return (
     <View className="relative justify-center">
@@ -135,7 +139,7 @@ export function PasswordField({ label, value, onChangeText, busy, isNew = false 
       <TouchableOpacity className={`${className.button.icon} absolute right-0`} accessibilityRole="button"
         accessibilityLabel={visible ? 'Hide password' : 'Show password'} disabled={busy}
         onPress={() => setVisible(previous => !previous)}>
-        <IconSymbol name={visible ? 'eye.slash' : 'eye'} color={colors[scheme].content.primary} />
+        <IconSymbol name={visible ? 'eye.slash' : 'eye'} color={themeColors.content.primary} />
       </TouchableOpacity>
     </View>
   );

@@ -1,10 +1,11 @@
 import InputDialog from '@/components/input-dialogs/category-input-dialog';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { className } from '@/constants/classNames';
-import colors from '@/constants/nativewindColors';
+import { useAppTheme } from '@/hooks/use-app-theme';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { Text, TouchableOpacity, useColorScheme, View } from 'react-native';
+import { Text, View } from 'react-native';
+import TouchableOpacity from '@/components/elements/themed-touchable-opacity';
 import StandardScreen from '@/components/screens/standard-screen';
 
 import { useCategories } from '@/context/category-context';
@@ -23,7 +24,7 @@ const CategoryKeywords = () => {
     const { id } = useLocalSearchParams<{ id?: string }>();
     const router = useRouter();
     const insets = useSafeAreaInsets();
-    const colorSchemeKey = useColorScheme() === 'dark' ? 'dark' : 'light';
+    const theme = useAppTheme();
     const { categories, setCategories } = useCategories();
     const saved = categories.find(c => c.id === id);
     const [draft, setDraft] = useState<{ base: Category; value: Category }>();
@@ -33,11 +34,11 @@ const CategoryKeywords = () => {
     const hasChanges = !!(localCategory && draft);
     
     // intercept router.back()
-    const { confirmBack, allowNextNavigation } = useConfirmBackNavigation(hasChanges);
+    const { confirmBack, allowNextNavigation } = useConfirmBackNavigation(hasChanges, () => setDraft(undefined));
 
     if (!localCategory) {
       return (
-      <StandardScreen headingSize="heading2" title="Category not found" leading={<HeaderIconButton label="Back" icon="arrow.left" onPress={() => router.back()} />} />
+      <StandardScreen headingSize="heading2" title="Category not found" leading={<HeaderIconButton label="Back" icon="arrow.left" onPress={() => router.back()} />}>{null}</StandardScreen>
       );
     }
 
@@ -54,9 +55,16 @@ const CategoryKeywords = () => {
         editCategory(category => ({...category, keywords : [...category.keywords, { id: Date.now().toString(), word: value.trim() } ]}));
       }
 
-    const changeColor = (color : string) => {
-        editCategory(category => ({...category, color}));
-    }
+    const changeColor = (color: string) => {
+        if (color === localCategory.color) return;
+        editCategory(category => {
+          const updated = { ...category, color };
+          if (color === undefined && saved && !Object.hasOwn(saved, 'color')) {
+            Reflect.deleteProperty(updated, 'color');
+          }
+          return updated;
+        });
+    };
 
     const removeKeyword = (keywordId : string) => {
         editCategory(category => ({...category, keywords: category.keywords.filter(k => k.id !== keywordId) }));
@@ -68,13 +76,12 @@ const CategoryKeywords = () => {
 
     const renderItem = ({ item, index }: { item: Keyword; index: number }) => (
     <View
-      className={`flex-row h-12 items-center justify-between px-3 border-b border-light-outline-default/40 dark:border-dark-outline-default/40 ${getListEdgeRounding(index, localCategory.keywords.length)}`}
-      style={{backgroundColor: localCategory.color ?? (colors[colorSchemeKey].content.accent)}}
+      className={`${className.item} h-12 py-0 ${getListEdgeRounding(index, localCategory.keywords.length)}`}
     >
       <Text className={className.text.item}>{item.word}</Text>
       <View className="flex-row">
-        <TouchableOpacity onPress={() => removeKeyword(item.id)} className={className.button.icon}>
-          <IconSymbol size={28} name="delete" color={colors[colorSchemeKey].content.negative} />
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Delete keyword ${item.word}`} onPress={() => removeKeyword(item.id)} className={className.button.icon}>
+          <IconSymbol size={28} name="trash" color={theme.content.error} />
         </TouchableOpacity>
       </View>
     </View>
@@ -86,19 +93,22 @@ const CategoryKeywords = () => {
     <StandardScreen headingSize="heading2" title="Category keywords" leading={<HeaderIconButton label="Back" icon="arrow.left" onPress={() => confirmBack(() => router.back())} />} headerActions={hasChanges ? (
       <TouchableOpacity
         className={className.button.primary}
+        accessibilityRole="button" accessibilityLabel="Save category"
         onPress={() => {
           saveToGlobalCategories();
+          setDraft(undefined);
           allowNextNavigation();
           router.back();
         }}>
-        <IconSymbol size={28} name="done" color={colors[colorSchemeKey].content.onAccent}/>
+        <IconSymbol size={28} name="checkmark" color={theme.content.onAccent}/>
       </TouchableOpacity>
     ) : null}>
 
       <View className="mb-5">
         <Text className={twMerge(className.text.heading3,"mb-1")}>Colour</Text>
       <ColorPicker
-       selectedColor={localCategory.color} 
+       existing={saved && { color: saved.color, restore: () => changeColor(saved.color) }}
+       selectedColor={localCategory.color}
        onSelectColor={(color) => changeColor(color)}/>
       </View>
 
@@ -106,6 +116,7 @@ const CategoryKeywords = () => {
         <Text className={twMerge(className.text.heading3,"mb-1")}>Keywords</Text>
         <View className="flex-row mb-1">
           <TouchableOpacity className={className.button.secondary}
+            accessibilityRole="button" accessibilityLabel="Add keyword"
             onPress = {() => setAddKeywordModalVisible(true)}>
               <Text className="text-3xl text-center text-light-content-primary dark:text-dark-content-primary">
                 {"+"}

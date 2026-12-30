@@ -1,3 +1,4 @@
+import { storedCategoryColor } from '../../constants/categoryColors';
 import categories from '../../data/default_categories.json';
 import settings from '../../data/default_settings.json';
 import { Category, Settings, Transaction } from '../../types/models';
@@ -9,7 +10,10 @@ export interface Dataset {
 }
 
 export const emptyDataset: Dataset = {
-  categories: categories.categories,
+  categories: categories.categories.map(({ colorPreset, ...category }) => ({
+    ...category,
+    color: storedCategoryColor(colorPreset),
+  })),
   transactions: [],
   settings: settings.settings as Settings,
 };

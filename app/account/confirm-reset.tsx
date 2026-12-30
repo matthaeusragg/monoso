@@ -29,7 +29,7 @@ export default function ConfirmResetScreen() {
   }
 
   return (
-    <AccountPage title="Set a new password" busy={busy} message={error}>
+    <AccountPage title="Set a new password" busy={busy} error={error}>
       <AccountText>{recoveryMessage}</AccountText>
       <EmailField value={flow.email} onChangeText={flow.setEmail} busy={busy} readOnly />
       <CodeField value={code} onChangeText={setCode} busy={busy} />

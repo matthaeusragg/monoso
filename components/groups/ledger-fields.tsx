@@ -1,10 +1,12 @@
+import { useAppTheme } from '@/hooks/use-app-theme';
 import DateTimePickerComponent from '@/components/elements/date-time-picker-component';
 import StyledPicker from '@/components/elements/styled-picker';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { className } from '@/constants/classNames';
-import colors from '@/constants/nativewindColors';
 import type { LedgerMember } from '@/services/groups/ledger';
-import { Text, TextInput, TouchableOpacity, useColorScheme, View } from 'react-native';
+import { Text, View } from 'react-native';
+import TextInput from '@/components/elements/themed-text-input';
+import TouchableOpacity from '@/components/elements/themed-touchable-opacity';
 
 export function LedgerField({ label, value, onChange, error, inputMode, maxLength, disabled = false }:
   { label: string; value: string; onChange: (value: string) => void; error?: string; maxLength?: number;
@@ -20,7 +22,7 @@ export function LedgerField({ label, value, onChange, error, inputMode, maxLengt
 }
 
 export function FieldError({ message }: { message?: string }) {
-  return message ? <Text accessibilityLiveRegion="polite" className="text-sm font-medium text-light-content-negative dark:text-red-300">{message}</Text> : null;
+  return message ? <Text accessibilityLiveRegion="polite" className={`text-sm font-medium ${className.text.error}`}>{message}</Text> : null;
 }
 
 export function LedgerDateField({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
@@ -50,16 +52,17 @@ export function LedgerMemberPicker({ label, value, members, onChange, disabled }
 export function LedgerMemberCheck({ label, amount, selected, disabled, onPress }: {
   label: string; amount?: string; selected: boolean; disabled?: boolean; onPress: () => void;
 }) {
-  const theme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const themeColors = useAppTheme();
   return <TouchableOpacity accessibilityRole="checkbox" accessibilityLabel={amount ? `${label}, ${amount}` : label}
-    aria-checked={selected} disabled={disabled} onPress={onPress}
-    className="min-h-11 flex-row items-center gap-3">
+    accessibilityState={{ checked: selected, disabled }} disabled={disabled} onPress={onPress}
+    aria-checked={selected} aria-disabled={disabled}
+    className={`min-h-11 flex-row items-center gap-3 rounded-lg ${disabled ? className.surface.inset : className.surface.press}`}>
     <View className={`h-8 w-8 items-center justify-center rounded-lg border-2 ${selected
       ? 'border-light-content-accent bg-light-content-accent dark:border-dark-content-accent dark:bg-dark-content-accent'
-      : 'border-light-outline-default dark:border-dark-outline-default'}`}>
-      {selected && <IconSymbol name="checkmark" size={20} color={colors[theme].content.onAccent} />}
+      : className.outline.control}`}>
+      {selected && <IconSymbol name="checkmark" size={20} color={themeColors.content.onAccent} />}
     </View>
-    <Text className={`${className.text.subheading} flex-1`}>{label}</Text>
-    {amount && <Text className={className.text.subheading}>{amount}</Text>}
+    <Text className={`${className.text.subheading} flex-1 ${disabled ? className.text.disabled : ""}`}>{label}</Text>
+    {amount && <Text className={`${className.text.subheading} ${disabled ? className.text.disabled : ""}`}>{amount}</Text>}
   </TouchableOpacity>;
 }

@@ -1,4 +1,4 @@
-import { Text, View } from 'react-native';
+import { Text, useWindowDimensions, View } from 'react-native';
 
 import { CardProps } from '@/components/containers/card';
 import CardMasonry from '@/components/containers/card-masonry';
@@ -12,6 +12,7 @@ import { getPeriodsIndexClosestTo, useAnalytics } from '@/context/analytics-cont
 import { useSettings } from '@/context/settings-context';
 import { useTransactions } from '@/context/transaction-context';
 import { categoryValue } from '@/functions/analytics';
+import { spendingComparison } from '@/functions/spending-comparison';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -22,6 +23,7 @@ import { HeaderIconButton } from '@/components/navigation/header-icon-button';
 
 export default function HomeScreen() {
   const router = useRouter();
+  const { width } = useWindowDimensions();
   const [addTransactionDialogVisible, setAddTransactionDialogVisible] = useState(false);
   const [importTransactionsDialogVisible, setImportTransactionsDialogVisible] = useState(false);
   const [now, setNow] = useState(Date.now);
@@ -34,12 +36,6 @@ export default function HomeScreen() {
       return () => clearInterval(interval);
     }, [])
   );
-
-  const comparisonFormatter = Intl.NumberFormat('en-GB', {
-    signDisplay : "always", 
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  });
 
   const {transactions, transactionsHydrated} = useTransactions();
 
@@ -76,7 +72,7 @@ export default function HomeScreen() {
           onPress: () => {router.push(`/transactions`)}, 
           children: <>
             <Text className={`${className.text.subheading2} pt-1 pb-3 text-center`}>Recent transactions</Text>
-            <RecentTransactionsList/>
+            <RecentTransactionsList compact={width <= 440} />
           </>,
           className: 'p-[5px]'
       });
@@ -85,7 +81,7 @@ export default function HomeScreen() {
     // BALANCE CHANGE OF LAST/CURRENT PERIOD TO CURRENT DATE COMPARED TO AVERAGE ACROSS AT MOST PREVIOUS 12 PERIODS
     if(periods.length >= 2) {
       // computations for balance comparison
-      const currentPeriodsIndexMinusOne = getPeriodsIndexClosestTo(periods, new Date()) - 1;
+      const currentPeriodsIndexMinusOne = getPeriodsIndexClosestTo(periods, new Date(now)) - 1;
       const {start, end} = getPeriodDates(periods, currentPeriodsIndexMinusOne+1); 
 
       const periodTimePassedFactor = (start && end) ? Math.min(1, Math.max(0, (now - start.getTime()) / (end.getTime() - start.getTime()))) : 1;
@@ -108,10 +104,12 @@ export default function HomeScreen() {
       // numberOfPeriodsToConsider excludes the last/current period, so the average is taken across numberOfPeriodsToConsider periods
       const numberOfPeriodsToConsider = Math.min(12, currentPeriodsIndexMinusOne);
 
-      const lastMinusAverage = periodsBalanceChange[currentPeriodsIndexMinusOne].amount
-        - (numberOfPeriodsToConsider > 0 
-          ? periodsBalanceChange.slice(currentPeriodsIndexMinusOne-numberOfPeriodsToConsider, currentPeriodsIndexMinusOne).reduce((sum, item) => sum + item.amount, 0) / (numberOfPeriodsToConsider)
-          : 0);
+      const currentTotal = periodsBalanceChange[currentPeriodsIndexMinusOne].amount;
+      const comparison = spendingComparison(currentTotal - (numberOfPeriodsToConsider > 0
+        ? periodsBalanceChange.slice(currentPeriodsIndexMinusOne - numberOfPeriodsToConsider, currentPeriodsIndexMinusOne)
+          .reduce((sum, item) => sum + item.amount, 0) / numberOfPeriodsToConsider
+        : 0), numberOfPeriodsToConsider);
+      const comparisonTone = comparison.tone === 'neutral' ? className.text.paragraph : className.text[comparison.tone];
 
       // BALANCE CHANGE CARD
       CARDS.push(
@@ -121,14 +119,13 @@ export default function HomeScreen() {
         children: <>
         <Text className={twMerge(className.text.subheading2, "pt-1")}>Expenses comparison</Text>
         <Text className={twMerge(className.text.footnote, "pb-2 text-left")}>
-            of most recent period to date, compared to the average across {numberOfPeriodsToConsider === currentPeriodsIndexMinusOne ? `all (${numberOfPeriodsToConsider})` : `the ${numberOfPeriodsToConsider}`} prior periods.
-          </Text>
-        <Text className={twMerge(className.text.strong, "text-right")}>{numberToFixedLocaleString(periodsBalanceChange[currentPeriodsIndexMinusOne].amount)}</Text>
-        <Text className={twMerge(className.text.strong2, lastMinusAverage < 0 ? "text-light-content-positive dark:text-dark-content-positive" : "text-light-content-negative dark:text-dark-content-negative", "text-right")}>
-          {comparisonFormatter.format(lastMinusAverage)}
-          {/* <Text className="font-extralight text-light-content-primary dark:text-dark-content-primary">
-            {" *"}
-          </Text> */}
+            {numberOfPeriodsToConsider > 0
+              ? `Most recent period to date, compared to ${numberOfPeriodsToConsider === currentPeriodsIndexMinusOne ? 'all ' : ''}${numberOfPeriodsToConsider} prior ${numberOfPeriodsToConsider === 1 ? 'period' : 'periods'}.`
+              : 'Most recent period to date.'}
+        </Text>
+        <Text className={twMerge(className.text.strong, "text-right")}>{numberToFixedLocaleString(currentTotal)}</Text>
+        <Text className={twMerge(comparisonTone, "text-right text-base font-semibold")}>
+          {comparison.label}{'signedDelta' in comparison ? ` · ${comparison.signedDelta}` : ''}
         </Text>
         </>
     });

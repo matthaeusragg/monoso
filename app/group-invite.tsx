@@ -1,3 +1,5 @@
+import { IconSymbol } from '@/components/ui/icon-symbol';
+import { useAppTheme } from '@/hooks/use-app-theme';
 import { AccountButton, AccountText } from '@/components/account/account-page';
 import { GroupPage, GroupPanel, useGroupAction, useGroups } from '@/components/groups/group-page';
 import { className } from '@/constants/classNames';
@@ -7,7 +9,8 @@ import { groupIdPattern, groupName, groupNameLimit, type Preview, type Selection
 import { randomUUID } from 'expo-crypto';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { Pressable, Text, TextInput } from 'react-native';
+import { Pressable, Text } from 'react-native';
+import TextInput from '@/components/elements/themed-text-input';
 
 const endMessages: Partial<Record<Preview['status'], string>> = {
   accepted: 'This invitation has already been used.',
@@ -24,6 +27,7 @@ const endMessages: Partial<Record<Preview['status'], string>> = {
 export default function GroupInviteScreen() {
   const params = useLocalSearchParams<{ incoming?: string; saved?: string; invalid?: string }>();
   const router = useRouter();
+  const theme = useAppTheme();
   const groups = useGroups();
   const { busy, error, submit } = useGroupAction();
   const [input, setInput] = useState('');
@@ -84,7 +88,7 @@ export default function GroupInviteScreen() {
 
   const problem = error || (!queued ? feedback?.message : '') ||
     (params.invalid ? 'This link is invalid or belongs to a different version of monoso.' : '');
-  return <GroupPage title="Join via link" message={problem}>
+  return <GroupPage title="Join via link" error={problem}>
     {groups.enabled && !link && !params.incoming && <>
       <TextInput className={className.input.textinput} accessibilityLabel="Invitation link" placeholder="Paste invitation link"
         value={input} onChangeText={setInput} autoCapitalize="none" autoCorrect={false} maxLength={300} />
@@ -96,9 +100,11 @@ export default function GroupInviteScreen() {
     {link && !queued && preview?.status === 'available' && <GroupPanel title={preview.name}>
       <AccountText>{preview.requireApproval ? 'An active member needs to approve your request.' : 'Claim an existing member or add your own name.'}</AccountText>
       {preview.members.map(member => <Pressable key={member.id} accessibilityRole="radio" accessibilityState={{ checked: choice === member.id }}
-        className={`p-3 rounded-xl border border-light-outline-default dark:border-dark-outline-default ${choice === member.id ? 'bg-light-surface-sunken dark:bg-dark-surface-main' : ''}`}
+        aria-checked={choice === member.id}
+        className={`flex-row items-center justify-between p-3 rounded-xl border ${className.outline.control} ${className.surface.press} ${choice === member.id ? className.surface.selected : ''}`}
         onPress={() => { setChoice(member.id); setName(''); }}>
         <Text className={className.text.subheading2}>{member.name}</Text>
+        {choice === member.id && <IconSymbol name="checkmark" size={20} color={theme.content.accent} />}
       </Pressable>)}
       <TextInput className={className.input.textinput} accessibilityLabel="Add name" placeholder="Add name"
         value={name} editable={!busy} maxLength={groupNameLimit} onChangeText={value => {

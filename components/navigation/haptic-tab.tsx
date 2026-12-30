@@ -1,15 +1,20 @@
-import { BottomTabBarButtonProps } from '@react-navigation/bottom-tabs';
-import { PlatformPressable } from '@react-navigation/elements';
+import { useAppTheme } from '@/hooks/use-app-theme';
+import { PlatformPressable } from 'expo-router/react-navigation';
+import type { ComponentProps } from 'react';
 import * as Haptics from 'expo-haptics';
+import { Platform } from 'react-native';
 
-export function HapticTab(props: BottomTabBarButtonProps) {
+export function HapticTab(props: ComponentProps<typeof PlatformPressable>) {
+  const theme = useAppTheme();
   return (
     <PlatformPressable
       {...props}
+      pressColor={theme.surface.selected}
+      pressOpacity={1}
+      hoverEffect={{ color: theme.surface.selected, hoverOpacity: 0.35, activeOpacity: 0.65 }}
       onPressIn={(ev) => {
-        if (process.env.EXPO_OS === 'ios') {
-          // Add a soft haptic feedback when pressing down on the tabs.
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        if (Platform.OS === 'ios') {
+          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         }
         props.onPressIn?.(ev);
       }}
