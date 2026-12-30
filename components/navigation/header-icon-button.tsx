@@ -1,8 +1,8 @@
+import { useAppTheme } from '@/hooks/use-app-theme';
 import { className } from '@/constants/classNames';
-import colors from '@/constants/nativewindColors';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import React from 'react';
-import { TouchableOpacity, useColorScheme } from 'react-native';
+import TouchableOpacity from '@/components/elements/themed-touchable-opacity';
 
 type HeaderIconButtonProps = {
   label: string;
@@ -11,7 +11,7 @@ type HeaderIconButtonProps = {
 };
 
 export function HeaderIconButton({ label, icon, onPress }: HeaderIconButtonProps) {
-  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const themeColors = useAppTheme();
   return (
     <TouchableOpacity
       className={icon === 'person.crop.circle' ? className.button.secondary
@@ -20,7 +20,7 @@ export function HeaderIconButton({ label, icon, onPress }: HeaderIconButtonProps
       accessibilityLabel={label}
       onPress={onPress}
     >
-      <IconSymbol size={26} name={icon} color={colors[scheme].content.primary} />
+      <IconSymbol size={26} name={icon} color={themeColors.content.primary} />
     </TouchableOpacity>
   );
 }

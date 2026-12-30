@@ -17,7 +17,7 @@ export default function GroupsScreen() {
   const groups = useGroups();
   const action = useGroupAction();
 
-  return <GroupPage title="Groups" headingSize="heading1" message={action.error || notice}
+  return <GroupPage title="Groups" headingSize="heading1" error={action.error} message={notice}
     leading={<HeaderIconButton label="Account" icon="person.crop.circle" onPress={() => router.push('/account')} />}>
     <TagButtonRow buttons={[
       { label: 'Create group', icon: 'plus', onPress: () => router.push('/group-create') },

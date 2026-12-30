@@ -1,15 +1,16 @@
+import { useAppTheme } from '@/hooks/use-app-theme';
 import WrappedTransactionSectionList from "@/components/containers/wrapped-transaction-section-list";
 import StandardScreen from "@/components/screens/standard-screen";
 import CsvUploadModal from "@/components/input-dialogs/csv-upload-dialog";
 import TransactionInputDialog from "@/components/input-dialogs/transaction-input-dialog";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { className } from "@/constants/classNames";
-import colors from "@/constants/nativewindColors";
 import { useTransactions } from "@/context/transaction-context";
 
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
-import { Text, TouchableOpacity, useColorScheme } from "react-native";
+import { Text } from "react-native";
+import TouchableOpacity from "@/components/elements/themed-touchable-opacity";
 import { HeaderIconButton } from '@/components/navigation/header-icon-button';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -22,7 +23,7 @@ export default function TransactionsTab() {
 
   const { transactions } = useTransactions();
 
-  const isDarkMode = useColorScheme() === "dark";
+  const themeColors = useAppTheme();
 
   return (
     <StandardScreen title="Transactions" leading={<HeaderIconButton label="Back" icon="arrow.left" onPress={() => router.back()} />} headerActions={
@@ -38,9 +39,10 @@ export default function TransactionsTab() {
 
         <TouchableOpacity
           className={className.button.secondary}
+          accessibilityRole="button" accessibilityLabel="Import CSV"
           onPress={() => setImportModalVisible(true)}
         >
-          <IconSymbol size={28} name="import" color={ isDarkMode ? colors.dark.content.primary : colors.light.content.primary}/>
+          <IconSymbol size={28} name="square.and.arrow.down" color={ themeColors.content.primary}/>
         </TouchableOpacity>
       </>
     }>

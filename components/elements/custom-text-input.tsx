@@ -1,12 +1,15 @@
 import { IconSymbol } from "@/components/ui/icon-symbol";
-import colors from "@/constants/nativewindColors";
+import { useAppTheme } from "@/hooks/use-app-theme";
+import { className } from "@/constants/classNames";
 import { useRef, useState, type ComponentRef } from "react";
-import { TextInput, TextInputProps, TouchableOpacity, useColorScheme, View } from "react-native";
+import { TextInputProps, View } from "react-native";
+import TextInput from "@/components/elements/themed-text-input";
+import TouchableOpacity from "@/components/elements/themed-touchable-opacity";
 
 type CustomTextInputProps = TextInputProps & { onConfirm?: () => Promise<boolean> };
 
 export default function CustomTextInput({ value, onChangeText, onConfirm, editable = true, ...props }: CustomTextInputProps) {
-  const isDark = useColorScheme() === "dark";
+  const theme = useAppTheme();
   const [isEditing, setIsEditing] = useState(false);
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
 
@@ -43,16 +46,13 @@ export default function CustomTextInput({ value, onChangeText, onConfirm, editab
           returnKeyType="done"
           editable={editable && isEditing}
           {...props}
+          disabledTone={!editable}
           className={`
             p-3 rounded-xl mb-3 mt-1 
             text-light-content-primary dark:text-dark-content-primary
-            ${(isEditing || !hasValue) ? "border border-light-content-primary dark:border-dark-content-primary" : "border-0"}
+            ${isEditing || !hasValue ? `border ${className.outline.control} ${className.surface.inset} focus:border-light-outline-focus dark:focus:border-dark-outline-focus` : "border-0"}
           `}
-          placeholderTextColor={
-            isDark
-              ? colors.dark.content.tertiary
-              : colors.light.content.tertiary
-          }
+
         />
       </TouchableOpacity>
 
@@ -65,27 +65,8 @@ export default function CustomTextInput({ value, onChangeText, onConfirm, editab
           onPress={isEditing ? () => void confirmEdit() : enterEditMode}
           className="ml-2 min-h-11 min-w-11 items-center justify-center"
         >
-          {isEditing ? (
-            <IconSymbol
-              size={22}
-              name="checkmark"
-              color={
-                isDark
-                  ? colors.dark.content.accent
-                  : colors.light.content.accent
-              }
-            />
-          ) : (
-            <IconSymbol
-              size={22}
-              name="pencil"
-              color={
-                isDark
-                  ? colors.dark.content.accent
-                  : colors.light.content.accent
-              }
-            />
-          )}
+          <IconSymbol size={22} name={isEditing ? "checkmark" : "pencil"}
+            color={editable ? theme.content.accent : theme.content.disabled} />
         </TouchableOpacity>
       )}
     </View>

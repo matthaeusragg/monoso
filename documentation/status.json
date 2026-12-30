@@ -79,6 +79,17 @@
       "summary": "PR #16 merged into develop. All 120 tests, lint, and the final allocation browser check passed. The two-device Neon rehearsal remains open."
     },
     {
+      "id": "brown-and-sage-theme",
+      "title": "Brown and sage color themes",
+      "status": "ready-for-review",
+      "feature_branch": "feature/brown-and-sage-theme",
+      "target_branch": "develop",
+      "spec": "documentation/feature/brown-and-sage-theme.md",
+      "created_at": "2026-12-30",
+      "updated_at": "2026-12-30",
+      "summary": "Refined the sage and receivable accents, reduced the Home comparison text, and simplified the period arrows and active tab. Lint, TypeScript, 131 tests, browser checks in both themes, and fresh Expo prebuild passed. Live iOS and authenticated account and group flows remain unverified."
+    },
+    {
       "id": "splitwise-math-tests",
       "title": "Splitwise arithmetic tests",
       "status": "merged",

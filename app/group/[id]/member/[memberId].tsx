@@ -1,6 +1,7 @@
 import { AccountButton, AccountText } from '@/components/account/account-page';
 import CustomTextInput from '@/components/elements/custom-text-input';
 import { confirmGroupChange, GroupMissing, GroupPage, useGroupAction, useGroupEntry } from '@/components/groups/group-page';
+import { balanceTone } from '@/components/groups/group-row';
 import { className } from '@/constants/classNames';
 import { useAccount } from '@/context/account-context';
 import { ledgerBalances, memberNets } from '@/services/groups/ledger';
@@ -39,7 +40,7 @@ export default function GroupMemberScreen() {
   const accountUsername = member.accountUsername ?? (own ? user?.email.split('@')[0] : undefined);
   const balances = memberNets(ledgerBalances(group.ledger), member.id);
 
-  return <GroupPage title={currentName} subtitle={memberStatus(member, ownerId)} message={error} onBack={backToMembers}>
+  return <GroupPage title={currentName} subtitle={memberStatus(member, ownerId)} error={error} onBack={backToMembers}>
     <View>
       <Text className={className.text.subheading}>Display name</Text>
       {(own || nameOnly) ? <CustomTextInput accessibilityLabel="Display name" value={name ?? currentName}
@@ -63,9 +64,9 @@ export default function GroupMemberScreen() {
           kind: 'transfer-owner', id: randomUUID(), groupId: id, memberId: member.id,
         })))} />}
     {!!balances.length && <View>
-      {balances.map(({ currency, amount }) => <AccountText key={currency}>
+      {balances.map(({ currency, amount }) => <Text key={currency} className={balanceTone(amount)}>
         {amount < 0n ? `Owes ${moneyDisplay(-amount, currency)}` : `Is owed ${moneyDisplay(amount, currency)}`}
-      </AccountText>)}
+      </Text>)}
       {nameOnly && <AccountText>Settle this member’s balance in every currency before removing them.</AccountText>}
     </View>}
     {!own && (owner || nameOnly) && !(nameOnly && balances.length) && <AccountButton title="Remove member" variant="destructive" disabled={disabled}

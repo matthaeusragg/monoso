@@ -8,7 +8,8 @@ import { SelectableTransaction } from "@/types/models";
 import { randomUUID } from "expo-crypto";
 import * as DocumentPicker from "expo-document-picker";
 import { useState } from "react";
-import { Platform, Text, TouchableOpacity } from "react-native";
+import { Platform, Text } from "react-native";
+import TouchableOpacity from "@/components/elements/themed-touchable-opacity";
 import { twMerge } from "tailwind-merge";
 import TransactionPreviewTable from "../elements/data-table/transaction-preview-table";
 import InputDialog from "./input-dialog";
@@ -100,6 +101,7 @@ export default function CsvUploadModal({ visible, onCancel, onImport } : {visibl
     >
 
           <TouchableOpacity
+            accessibilityRole="button"
             onPress={pickFile}
             className={twMerge(className.button.primary, "py-4 mb-3 h-fit")}
           >

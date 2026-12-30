@@ -1,6 +1,7 @@
+import { useAppTheme } from '@/hooks/use-app-theme';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { SymbolViewProps, SymbolWeight } from 'expo-symbols';
+import { SymbolWeight } from 'expo-symbols';
 import { ComponentProps } from 'react';
 import { OpaqueColorValue } from 'react-native';
 
@@ -9,7 +10,6 @@ type MaterialIconName =
   | ComponentProps<typeof MaterialIcons>['name']
   | ComponentProps<typeof MaterialCommunityIcons>['name'];
 
-type IconMapping = Record<SymbolViewProps['name'], MaterialIconName>;
 type IconSymbolName = keyof typeof MAPPING;
 
 /**
@@ -20,16 +20,15 @@ const MAPPING = {
   'paperplane.fill': 'send',
   'chevron.left.forwardslash.chevron.right': 'code',
   'chevron.right': 'chevron-right',
-  'bar-chart.fill': 'bar-chart',
+  'chart.bar.fill': 'bar-chart',
   'list.fill': 'list',
   'pie-chart.fill': 'pie-chart',
-  'reorder': 'menu',
-  'edit': 'edit',
-  'delete': 'delete-outline', // MCI icon
-  'done': 'done',
+  'line.3.horizontal': 'menu',
+  'pencil': 'edit',
+  'trash': 'delete-outline', // MCI icon
   'save': 'save',
-  'import': 'file-import', // MCI icon
-  'document-text-outline' : 'document-text-outline',
+  'square.and.arrow.down': 'file-import', // MCI icon
+  'document-text-outline' : 'file-document-outline',
   'settings' : 'settings',
   'chevron.down' : 'chevron-down',
   'chevron.up' : 'chevron-up',
@@ -42,12 +41,11 @@ const MAPPING = {
   'plus': 'add',
   'link': 'link',
   'gearshape': 'settings',
-  'pencil': 'edit',
   'checkmark': 'done',
   'square.and.arrow.up': 'share',
   'doc.on.doc': 'content-copy',
   'xmark.circle': 'cancel',
-} as unknown as IconMapping;
+} satisfies Record<string, MaterialIconName>;
 
 type IconSymbolProps = {
   name: IconSymbolName;
@@ -63,10 +61,11 @@ type IconSymbolProps = {
  * - Android/web: uses MaterialIcons or MaterialCommunityIcons
  */
 export function IconSymbol({ name, size = 24, color, ...restProps }: IconSymbolProps) {
+  const theme = useAppTheme();
   const iconName = MAPPING[name];
 
   // Determine which icon set the mapped name belongs to
-  const isCommunityIcon = !!MaterialCommunityIcons.glyphMap[iconName];
+  const isCommunityIcon = !!Object.hasOwn(MaterialCommunityIcons.glyphMap, iconName);
 
   const IconComponent = isCommunityIcon ? MaterialCommunityIcons : MaterialIcons;
 
@@ -74,7 +73,7 @@ export function IconSymbol({ name, size = 24, color, ...restProps }: IconSymbolP
     <IconComponent
       name={iconName as any}
       size={size}
-      color={color}
+      color={color ?? theme.content.primary}
       {...restProps}
     />
   );

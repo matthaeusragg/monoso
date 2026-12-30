@@ -83,7 +83,7 @@ function PaymentForm({ group, groups, initial, target, suggestion, feedbackId, n
   }
 
   return <GroupPage title={target ? 'Edit payment' : manual ? 'Record payment' : 'Settle up'} subtitle={group.name}
-    message={action.error || notice} onBack={onBack}>
+    error={action.error} message={notice} onBack={onBack}>
     <AccountText>Record a payment made outside monoso.</AccountText>
     {checking && <AccountText>Checking the latest suggested amount…</AccountText>}
     {(stale || suggestionReduced) && <GroupPanel title="The suggestion changed">

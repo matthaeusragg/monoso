@@ -35,7 +35,7 @@ export default function GroupSettingsScreen() {
     });
   }
 
-  return <GroupPage title="Settings" message={error || feedback?.message}>
+  return <GroupPage title="Settings" error={error || feedback?.message}>
     <View>
       <Text className={className.text.subheading}>Group name</Text>
       <CustomTextInput accessibilityLabel="Group name" value={name ?? group.name} onChangeText={setName}

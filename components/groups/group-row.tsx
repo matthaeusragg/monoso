@@ -1,7 +1,9 @@
+import { className } from '@/constants/classNames';
+import { useAppTheme } from '@/hooks/use-app-theme';
 import { IconSymbol } from '@/components/ui/icon-symbol';
-import colors from '@/constants/nativewindColors';
 import type { ReactNode } from 'react';
-import { Text, TouchableOpacity, useColorScheme, View } from 'react-native';
+import { Text, View } from 'react-native';
+import TouchableOpacity from '@/components/elements/themed-touchable-opacity';
 
 export function GroupRow({ children, onPress, compact = false }: {
   children: ReactNode; onPress?: () => void; compact?: boolean;
@@ -15,14 +17,14 @@ export function GroupRow({ children, onPress, compact = false }: {
 }
 
 export function RowChevron({ expanded }: { expanded?: boolean }) {
-  const theme = useColorScheme() === 'dark' ? 'dark' : 'light';
-  return <IconSymbol size={18} color={colors[theme].content.secondary}
+  const themeColors = useAppTheme();
+  return <IconSymbol size={18} color={themeColors.content.secondary}
     name={expanded === undefined ? 'chevron.right' : expanded ? 'chevron.up' : 'chevron.down'} />;
 }
 
 export const balanceTone = (amount: number | bigint) => amount < 0
-  ? 'text-light-content-negative dark:text-red-300'
-  : 'text-green-700 dark:text-green-300';
+  ? className.text.outflow
+  : amount > 0 ? className.text.receivable : rowDetailText;
 
 export const rowDetailText = 'text-sm text-light-content-secondary dark:text-dark-content-secondary';
 

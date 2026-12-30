@@ -1,8 +1,9 @@
+import TouchableOpacity from '@/components/elements/themed-touchable-opacity';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { className } from '@/constants/classNames';
-import colors from '@/constants/nativewindColors';
+import { useAppTheme } from '@/hooks/use-app-theme';
 import type { ComponentProps } from 'react';
-import { ScrollView, Text, TouchableOpacity, useColorScheme } from 'react-native';
+import { ScrollView, Text } from 'react-native';
 
 export type TagButton = {
   label: string;
@@ -14,15 +15,14 @@ export type TagButton = {
 };
 
 export function TagActionButton({ label, icon, disabled, destructive, selected, onPress, compact = false }: TagButton & { compact?: boolean }) {
-  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
-  const color = colors[scheme].content[destructive ? 'negative' : selected ? 'onAccent' : 'primary'];
-  const surface = selected ? 'border-light-content-accent bg-light-content-accent dark:border-dark-content-accent dark:bg-dark-content-accent'
-    : 'border-light-outline-default bg-light-surface-sunken dark:border-dark-outline-default dark:bg-dark-surface-elevated';
+  const themeColors = useAppTheme();
+  const color = themeColors.content[disabled ? 'disabled' : destructive ? 'error' : 'primary'];
   return <TouchableOpacity accessibilityRole="button" accessibilityLabel={label}
     accessibilityState={{ disabled, selected }} aria-pressed={selected} disabled={disabled} onPress={onPress}
-    className={`min-h-11 shrink-0 flex-row items-center justify-center gap-1.5 self-start rounded-full border ${surface} ${compact ? 'px-3' : 'px-4'}${disabled ? ' opacity-50' : ''}`}>
+    className={`min-h-11 shrink-0 flex-row items-center justify-center gap-1.5 self-start rounded-full border ${className.outline.control} ${className.surface.press} ${selected && !disabled ? className.surface.selected : className.surface.inset} ${compact ? 'px-3' : 'px-4'}`}>
+    {selected && <IconSymbol name="checkmark" size={16} color={disabled ? color : themeColors.content.accent} />}
     {icon && <IconSymbol name={icon} size={16} color={color} />}
-    <Text className={className.text.subheading2} style={destructive || selected ? { color } : undefined} numberOfLines={1}>{label}</Text>
+    <Text className={className.text.subheading2} style={{ color }} numberOfLines={1}>{label}</Text>
   </TouchableOpacity>;
 }
 

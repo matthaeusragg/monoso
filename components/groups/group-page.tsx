@@ -1,12 +1,14 @@
 import { AccountButton, AccountText } from '@/components/account/account-page';
 import { HeaderIconButton } from '@/components/navigation/header-icon-button';
 import StandardScreen from '@/components/screens/standard-screen';
+import { useAppTheme } from '@/hooks/use-app-theme';
 import { className } from '@/constants/classNames';
 import { useAccount } from '@/context/account-context';
 import { groupNameLimit } from '@/services/groups/model';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Alert, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, RefreshControl, ScrollView, Text, View } from 'react-native';
+import TextInput from '@/components/elements/themed-text-input';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export const useGroups = () => useAccount().groups;
@@ -61,11 +63,12 @@ export function GroupNameField({ label, value, onChangeText, disabled = false }:
   </View>;
 }
 
-export function GroupPage({ title, subtitle, headingSize = 'heading2', headerActions, children, message, leading, onBack, floatingAction }: {
+export function GroupPage({ title, subtitle, headingSize = 'heading2', headerActions, children, message, error, leading, onBack, floatingAction }: {
   title: string; subtitle?: string; headingSize?: 'heading1' | 'heading2'; headerActions?: ReactNode;
-  children?: ReactNode; message?: string; leading?: ReactNode; onBack?: () => void; floatingAction?: ReactNode;
+  children?: ReactNode; message?: string; error?: string; leading?: ReactNode; onBack?: () => void; floatingAction?: ReactNode;
 }) {
   const groups = useGroups();
+  const theme = useAppTheme();
   const { watchGroups } = groups;
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -89,13 +92,14 @@ export function GroupPage({ title, subtitle, headingSize = 'heading2', headerAct
     </View>}
     <View className="flex-1">
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: insets.bottom + (floatingAction ? 136 : 88) }}
-        refreshControl={groups.enabled ? <RefreshControl refreshing={groups.syncing} onRefresh={groups.refresh} /> : undefined}>
+        refreshControl={groups.enabled ? <RefreshControl refreshing={groups.syncing} onRefresh={groups.refresh}
+          colors={[theme.content.accent]} tintColor={theme.content.accent} progressBackgroundColor={theme.surface.elevated} /> : undefined}>
         <View className="gap-3">
           {!groups.enabled && <AccountText>Group access is available in configured iOS and Android builds.</AccountText>}
-          {groups.enabled && !groups.loaded && !groups.notice && <ActivityIndicator accessibilityLabel="Loading groups" />}
+          {groups.enabled && !groups.loaded && !groups.notice && <ActivityIndicator color={theme.content.accent} accessibilityLabel="Loading groups" />}
           {!groups.offline && groups.queued && <AccountText>Pending sync</AccountText>}
           {!!groups.notice && <Text accessibilityLiveRegion="polite" className={className.text.paragraph}>{groups.notice}</Text>}
-          {!!message && <Text accessibilityLiveRegion="polite" className="text-sm text-light-content-secondary dark:text-dark-content-secondary">{message}</Text>}
+          {!!(error || message) && <Text accessibilityLiveRegion="polite" className={error ? `text-sm ${className.text.error}` : className.text.note}>{error || message}</Text>}
           {children}
         </View>
       </ScrollView>

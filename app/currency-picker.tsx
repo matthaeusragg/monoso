@@ -10,7 +10,8 @@ import { currencyCode } from '@/services/groups/money';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { FlatList, Text, TextInput, View } from 'react-native';
+import { FlatList, Text, View } from 'react-native';
+import TextInput from '@/components/elements/themed-text-input';
 
 const customCurrencyKey = 'monoso.custom-currencies.v1';
 type Currency = readonly [code: string, name: string, symbol: string];

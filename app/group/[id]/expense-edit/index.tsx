@@ -111,7 +111,7 @@ function ExpenseForm({ group, groups, initial, original, target, feedbackId, not
     <AccountText>This expense has been deleted.</AccountText>
   </GroupPage>;
 
-  return <GroupPage title={target ? 'Edit expense' : 'Add expense'} subtitle={group.name} message={error || notice} onBack={back}>
+  return <GroupPage title={target ? 'Edit expense' : 'Add expense'} subtitle={group.name} error={error} message={notice} onBack={back}>
     <LedgerField label="Description" value={description} onChange={setDescription}
       error={submitted ? descriptionError : undefined} maxLength={200} disabled={disabled} />
     <CurrencyAmountField label="Total" currency={currency} onCurrency={setCurrency} amount={amount}

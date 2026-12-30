@@ -1,10 +1,11 @@
 import { className } from '@/constants/classNames';
-import colors from '@/constants/nativewindColors';
+import { useAppTheme } from '@/hooks/use-app-theme';
 import { useSettings } from '@/context/settings-context';
 import { AnalyticsCategory } from '@/types/models';
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { Text, TouchableOpacity, useColorScheme, useWindowDimensions, View } from 'react-native';
+import { Text, useWindowDimensions, View } from 'react-native';
+import TouchableOpacity from '@/components/elements/themed-touchable-opacity';
 import { PieChart } from 'react-native-gifted-charts';
 import { twMerge } from 'tailwind-merge';
 
@@ -20,7 +21,7 @@ export const DonutChart: React.FC<DonutChartProps> = ({
   centerLabel 
 }) => {
   const router = useRouter();
-  const isDarkMode = useColorScheme() === 'dark';
+  const theme = useAppTheme();
   const { width } = useWindowDimensions();
   const radius = Math.min(120, Math.max(72, (width - 72) / 2));
 
@@ -48,7 +49,7 @@ export const DonutChart: React.FC<DonutChartProps> = ({
         donut
         radius={radius}
         innerRadius={radius * 0.58}
-        innerCircleColor={isDarkMode ? colors.dark.surface.elevated : colors.light.surface.elevated}
+        innerCircleColor={theme.surface.elevated}
         centerLabelComponent={() => (
           <View className="items-center justify-center">
             <Text className={className.text.heading2}>
@@ -58,20 +59,22 @@ export const DonutChart: React.FC<DonutChartProps> = ({
           </View>
         )}
         strokeWidth={2}
-        strokeColor={isDarkMode ? colors.dark.surface.elevated : colors.light.surface.elevated}
+        strokeColor={theme.surface.elevated}
       />
 
       {/* Legend */}
       <View className="mt-6 w-full px-4">
-        {data.map((item, index) => (
+        {data.map(item => (
           <TouchableOpacity
-            key={index}
+            key={item.id}
+            accessibilityRole="button"
+            accessibilityLabel={`${item.name || item.label}, ${settings.defaultCurrency} ${numberToFixedLocaleString(item.value)}, ${((item.value / total) * 100).toFixed(1)}%`}
             onPress={() => handleSlicePress(item)}
-            className="flex-row items-center justify-between py-3 border-b border-light-outline-default dark:border-dark-outline-default"
+            className={`flex-row flex-wrap items-center justify-between gap-2 py-3 border-b ${className.outline.divider} ${className.surface.press}`}
           >
             <View className="flex-row items-center flex-1">
               <View
-                className="w-4 h-4 rounded-full mr-3"
+                className="mr-2 h-5 w-5 rounded-full border-2 border-light-surface-elevated dark:border-dark-surface-elevated"
                 style={{ backgroundColor: item.color }}
               />
               <Text className={twMerge(className.text.paragraph, "font-medium")}>

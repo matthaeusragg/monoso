@@ -146,7 +146,7 @@ export default function TransactionEditor({ transaction, setTransaction, ...prop
       </Text>
       <StyledPicker
         selectedValue={transaction.category_id}
-        onValueChange={(val) => handleChange("category_id", val)}
+        onValueChange={value => handleChange("category_id", typeof value === "string" ? value : undefined)}
       >
         <StyledPicker.Item label="No category" value={null} />
         <StyledPicker.Item label="Automatic" value={"automatic"} />

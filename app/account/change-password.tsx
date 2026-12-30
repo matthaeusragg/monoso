@@ -12,7 +12,7 @@ export default function ChangePasswordScreen() {
   const email = account.user?.email;
 
   return (
-    <AccountPage title="Change password" busy={busy} message={error}>
+    <AccountPage title="Change password" busy={busy} error={error}>
       {email && <>
         <AccountText>{`We’ll send a password change code to ${email}.`}</AccountText>
         <AccountButton title="Send password change code" variant="primary" busy={busy}

@@ -4,7 +4,8 @@ import { className } from '@/constants/classNames';
 import { useAccount } from '@/context/account-context';
 import { useIsFocused, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useEffect, useEffectEvent } from 'react';
-import { Alert, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Text, View } from 'react-native';
+import TouchableOpacity from '@/components/elements/themed-touchable-opacity';
 
 const syncDate = (time?: number) => time === undefined ? 'None yet' : new Date(time).toLocaleString();
 
@@ -148,8 +149,8 @@ export default function AccountScreen() {
             : account.sync.syncing ? 'After this sync finishes' : 'When sync resumes'}</Text>
         </>}
         <TouchableOpacity accessibilityRole="button" disabled={busy || account.sync.syncing}
-          className="self-start min-h-11 justify-center" onPress={account.sync.syncNow}>
-          <Text className={`text-sm font-semibold text-light-content-accent dark:text-dark-content-accent${busy || account.sync.syncing ? ' opacity-50' : ''}`}>
+          className={`self-start min-h-11 justify-center rounded px-2 ${busy || account.sync.syncing ? className.surface.inset : className.surface.press}`} onPress={account.sync.syncNow}>
+          <Text className={`text-sm font-semibold ${busy || account.sync.syncing ? className.text.disabled : 'text-light-content-accent dark:text-dark-content-accent'}`}>
             {account.sync.syncing ? 'Syncing…' : 'Sync now'}
           </Text>
         </TouchableOpacity>
@@ -175,5 +176,5 @@ export default function AccountScreen() {
     </>;
   }
 
-  return <AccountPage title={title} busy={busy} message={error || flow.notice}>{content}</AccountPage>;
+  return <AccountPage title={title} busy={busy} error={error} message={flow.notice}>{content}</AccountPage>;
 }

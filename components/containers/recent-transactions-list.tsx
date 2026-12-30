@@ -1,36 +1,32 @@
 import { className } from "@/constants/classNames";
-import colors from "@/constants/nativewindColors";
 import { useCategories } from "@/context/category-context";
 import { useTransactions } from "@/context/transaction-context";
 import { Transaction } from "@/types/models";
 import { FlashList, FlashListProps } from "@shopify/flash-list";
-import { useColorScheme, View } from "react-native";
+import { View } from "react-native";
 import RenderItemTransactionContent from "../elements/render-item-transaction-content";
 
-import { numberToFixedLocaleString } from "@/functions/handling";
 
 interface RecentTransactionsListProps extends Omit<FlashListProps<Transaction>,'data' | 'renderItem' | 'keyExtractor'> {
     numberOfTransactions?: number;
+    compact?: boolean;
 }
 
-export default function RecentTransactionsList({numberOfTransactions=3, ...props} : RecentTransactionsListProps) {
+export default function RecentTransactionsList({numberOfTransactions=3, compact, ...props} : RecentTransactionsListProps) {
     const { categories } = useCategories(); 
-    const isDarkMode = useColorScheme() === "dark";
     const {transactions} = useTransactions();
 
     const renderItem = ({ item } : { item: Transaction }) => {
         return (
         <View
             className={className.item}
-            style={{
-                backgroundColor:
-                categories.find((c) => c.id === item.category_id)?.color ??
-                (isDarkMode ? colors.dark.content.accent : colors.light.content.accent),
-            }}
         >
             <RenderItemTransactionContent
-                nametext={item.name}
-                amounttext={numberToFixedLocaleString(parseFloat(item.amount))}
+                compact={compact}
+                name={item.name}
+                amount={parseFloat(item.amount)}
+                currency={item.currency}
+                category={categories.find(category => category.id === item.category_id)}
             />
         </View>
     )};

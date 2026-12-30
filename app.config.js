@@ -1,3 +1,5 @@
+const { light, dark } = require("./constants/themeColors.json");
+
 module.exports = ({ config }) => {
   const productionId = "com.matthaeusragg.monoso";
   const developmentId = `${productionId}.dev`;
@@ -8,6 +10,20 @@ module.exports = ({ config }) => {
 
   return {
     ...config,
+    primaryColor: light.accent,
+    plugins: [
+      // Register first so the Android styles mod runs after Expo creates the splash theme.
+      "./plugins/with-android-theme",
+      ...config.plugins.map(plugin => {
+        if (!Array.isArray(plugin) || plugin[0] !== "expo-splash-screen") return plugin;
+        const [name, options] = plugin;
+        return [name, {
+          ...options,
+          backgroundColor: light.canvas,
+          dark: { ...options.dark, backgroundColor: dark.canvas },
+        }];
+      }),
+    ],
     name: isDevelopment ? "monoso dev" : config.name,
     scheme: isDevelopment ? "monoso-dev" : "monoso",
     ios: {

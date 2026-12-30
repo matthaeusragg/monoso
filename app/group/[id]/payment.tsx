@@ -22,7 +22,7 @@ export default function GroupPaymentScreen() {
   const from = roster.find(member => member.id === payment.from);
   const to = roster.find(member => member.id === payment.to);
   const voided = payment.voidedAt !== undefined;
-  return <GroupPage title={voided ? 'Voided settlement' : 'View payment'} subtitle={group.name} message={action.error} onBack={back}>
+  return <GroupPage title={voided ? 'Voided settlement' : 'View payment'} subtitle={group.name} error={action.error} onBack={back}>
     <GroupPanel title={moneyDisplay(payment.amount, payment.currency)}>
       <AccountText>{from ? financialName(from) : 'Former member'} paid {to ? financialName(to) : 'Former member'}</AccountText>
       <AccountText>{groupDate(payment.occurredAt)}</AccountText>

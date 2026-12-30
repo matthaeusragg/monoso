@@ -1,3 +1,4 @@
+import { useAppTheme } from '@/hooks/use-app-theme';
 import { useTransactions } from "@/context/transaction-context";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 
@@ -5,12 +6,12 @@ import StandardScreen from "@/components/screens/standard-screen";
 import TransactionEditor from "@/components/groups/transaction-editor";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { className } from "@/constants/classNames";
-import colors from "@/constants/nativewindColors";
 import { isDeepEqualTransaction, validateTransaction } from "@/functions/handling";
 import { useConfirmBackNavigation } from "@/hooks/use-confirm-back-navigation";
 import { Transaction } from "@/types/models";
 import React, { useState, type SetStateAction } from "react";
-import { Alert, Text, TouchableOpacity, useColorScheme } from "react-native";
+import { Alert, Text } from "react-native";
+import TouchableOpacity from "@/components/elements/themed-touchable-opacity";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HeaderIconButton } from '@/components/navigation/header-icon-button';
@@ -22,7 +23,7 @@ export default function TransactionDetailsScreen() {
 
   const { updateTransactions, removeTransaction, getTransaction } = useTransactions();
 
-  const colorSchemeKey = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const themeColors = useAppTheme();
 
   const [draft, setDraft] = useState<{ base: Transaction; value: Transaction }>();
   const saved = getTransaction(id);
@@ -31,7 +32,7 @@ export default function TransactionDetailsScreen() {
   const hasChanges = !!(transaction && draft);
 
   // intercept router.back()
-  const { confirmBack, allowNextNavigation } = useConfirmBackNavigation(hasChanges);
+  const { confirmBack, allowNextNavigation } = useConfirmBackNavigation(hasChanges, () => setDraft(undefined));
 
   if (!transaction) {
     return (
@@ -74,20 +75,22 @@ export default function TransactionDetailsScreen() {
     <StandardScreen title="Transaction Details" leading={<HeaderIconButton label="Back" icon="arrow.left" onPress={() => confirmBack(() => router.back())} />} headerActions={
       <>
         <TouchableOpacity
-          className={className.button.secondary}
+          className={className.button.destructive}
+          accessibilityRole="button" accessibilityLabel="Delete transaction"
           onPress={() => {
             handleRemoveTransaction(getTransaction(id) ?? transaction); // transaction would do as well, but I think it is slightly cleaner to show the old name before any edits on the delete alert
           }}
         >
           <IconSymbol
-            name="delete"
+            name="trash"
             size={28}
-            color={ colors[colorSchemeKey].content.negative}
+            color={ themeColors.content.error}
           />
         </TouchableOpacity>
 
         <TouchableOpacity
-          className={ hasChanges ? className.button.primary : className.button.secondary}
+          className={hasChanges ? className.button.primary : className.button.secondary}
+          accessibilityRole="button" accessibilityLabel={hasChanges ? "Save transaction" : "Done"}
           onPress={() => {
             if (hasChanges && transaction) {
               // validate transaction before saving. If invalid, show an alert and exit the function early without saving the transaction
@@ -98,15 +101,16 @@ export default function TransactionDetailsScreen() {
               }
               // if transaction is valid, save it
               updateTransactions(transaction);
+              setDraft(undefined);
             }
             allowNextNavigation();
             router.back();
           }}
         >
           <IconSymbol
-            name="done"
+            name="checkmark"
             size={28}
-            color={ colors[colorSchemeKey].content.primary}
+            color={hasChanges ? themeColors.content.onAccent : themeColors.content.primary}
           />
         </TouchableOpacity>
       </>

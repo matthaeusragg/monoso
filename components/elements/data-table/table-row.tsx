@@ -1,8 +1,8 @@
-import colors from "@/constants/nativewindColors";
-import { useColorScheme } from "@/hooks/use-color-scheme";
+import { IconSymbol } from "@/components/ui/icon-symbol";
+import { className } from "@/constants/classNames";
+import { useAppTheme } from "@/hooks/use-app-theme";
 import { SelectableTransaction, Transaction } from "@/types/models";
-import { Text, View } from "react-native";
-import { Checkbox } from "react-native-paper";
+import { Pressable, Text, View } from "react-native";
 
 interface RowProps {
   header?: boolean;
@@ -24,11 +24,11 @@ export const TableRow: React.FC<RowProps> = ({
   transaction,
   onToggle,
 }) => {
-  const colorScheme = useColorScheme() ? 'dark' : 'light';
-  // Determine if all transactions are selected for the header checkbox
-  const isAllSelected = transactions!.length > 0 && transactions!.every((item) => item.selected);
-  const isSomeSelected = transactions!.some((item) => item.selected) && !isAllSelected;
-  
+  const theme = useAppTheme();
+  const someSelected = transactions?.some(item => item.selected) ?? false;
+  const allSelected = someSelected && transactions!.every(item => item.selected);
+  const checked = header ? (allSelected || (someSelected ? 'mixed' : false)) : !!transaction?.selected;
+
   // Define the column structure
   const columns : Column[] = [
     { title: 'Name', transactionKey: 'name', width: "w-48", maxWidth: "max-w-[200px]" },
@@ -49,21 +49,23 @@ export const TableRow: React.FC<RowProps> = ({
     >
       {/* Selected */}
       <Cell width="w-16">
-        {header ? (
-          <Checkbox
-            status={isAllSelected ? 'checked' : isSomeSelected ? 'indeterminate' : 'unchecked'}
-            onPress={onToggle}
-            color={colors[colorScheme].content.accent}
-            uncheckedColor={colors[colorScheme].content.secondary}
-          />
-        ) : (
-          <Checkbox
-            status={transaction!.selected ? 'checked' : 'unchecked'}
-            onPress={onToggle}
-            color={colors[colorScheme].content.accent}
-            uncheckedColor={colors[colorScheme].content.secondary}
-          />
-        )}
+        <Pressable
+          className={`h-11 w-11 items-center justify-center rounded-lg ${className.surface.press}`}
+          accessibilityRole="checkbox"
+          accessibilityLabel={header ? "Select all transactions" : `Select ${transaction!.transaction.name}`}
+          accessibilityState={{ checked }}
+          aria-checked={checked}
+          onPress={onToggle}
+        >
+          <View className="h-6 w-6 items-center justify-center rounded border-2" style={{
+            borderColor: checked ? theme.content.accent : theme.outline.control,
+            backgroundColor: checked ? theme.content.accent : 'transparent',
+          }}>
+            {checked === 'mixed'
+              ? <View className="h-0.5 w-3 rounded-full" style={{ backgroundColor: theme.content.onAccent }} />
+              : checked && <IconSymbol name="checkmark" size={17} color={theme.content.onAccent} />}
+          </View>
+        </Pressable>
       </Cell>
 
 

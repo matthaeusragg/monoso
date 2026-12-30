@@ -1,5 +1,6 @@
-import { AccountButton, AccountText } from '@/components/account/account-page';
+import { AccountButton } from '@/components/account/account-page';
 import { GroupPanel, useGroupAction, useGroups } from '@/components/groups/group-page';
+import { FieldError } from '@/components/groups/ledger-fields';
 import type { GroupFeedback } from '@/services/groups/cache';
 import { useRouter, type Href } from 'expo-router';
 
@@ -28,8 +29,8 @@ export function GroupLedgerFeedback({ groupId, section }: { groupId: string; sec
     return section === 'expenses' ? draft.kind.endsWith('expense') : draft.kind.endsWith('payment');
   });
   return items.map(item => <GroupPanel key={item.id} title="Saved change needs attention">
-    <AccountText>{item.message}</AccountText>
-    {action.error && <AccountText>{action.error}</AccountText>}
+    <FieldError message={item.message} />
+    <FieldError message={action.error} />
     <AccountButton title={item.code === 'stale-suggestion' ? 'Record as manual payment' : 'Review change'}
       onPress={() => router.push(ledgerFeedbackRoute(item))} />
     <AccountButton title="Dismiss" busy={action.busy} onPress={() => void action.submit(() => groups.dismissFeedback(item.id))} />

@@ -1,9 +1,10 @@
+import { useAppTheme } from '@/hooks/use-app-theme';
 import { className } from "@/constants/classNames";
-import colors from "@/constants/nativewindColors";
 import { useAnalytics } from "@/context/analytics-context";
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
-import { Text, TouchableOpacity, useColorScheme, View } from "react-native";
+import { Text, View } from "react-native";
+import TouchableOpacity from "@/components/elements/themed-touchable-opacity";
 import { twMerge } from "tailwind-merge";
 
 type PeriodNavigatorProps = {
@@ -34,7 +35,7 @@ export function PeriodNavigator({
   const periods = providedPeriods ?? analytics.periods;
   const index = providedIndex ?? analytics.periodsIndex;
   const onChange = providedOnChange ?? analytics.setPeriodsIndex;
-  const isDarkMode = useColorScheme() === 'dark';
+  const themeColors = useAppTheme();
   const hasPrev = index > 1;
   const hasNext = index < periods.length - 1;
 
@@ -52,10 +53,12 @@ export function PeriodNavigator({
       <View className="flex-row items-center justify-between px-2">
         <TouchableOpacity
           onPress={goPrev}
+          accessibilityRole="button"
+          accessibilityLabel="Previous period"
           disabled={!hasPrev}
-          className={`p-2 ${!hasPrev ? "opacity-30" : ""}`}
+          className={twMerge("rounded-xl p-2", hasPrev && className.surface.press)}
         >
-          <Ionicons name="chevron-back" size={24} color={isDarkMode ? colors.dark.content.primary : colors.light.content.primary}/>
+          <Ionicons name="chevron-back" size={24} color={hasPrev ? themeColors.content.primary : themeColors.content.disabled}/>
         </TouchableOpacity>
 
         <Text className={twMerge(className.text.paragraph, "text-base font-medium text-center")}>
@@ -64,10 +67,12 @@ export function PeriodNavigator({
 
         <TouchableOpacity
           onPress={goNext}
+          accessibilityRole="button"
+          accessibilityLabel="Next period"
           disabled={!hasNext}
-          className={`p-2 ${!hasNext ? "opacity-30" : ""}`}
+          className={twMerge("rounded-xl p-2", hasNext && className.surface.press)}
         >
-          <Ionicons name="chevron-forward" size={24} color={isDarkMode ? colors.dark.content.primary : colors.light.content.primary} />
+          <Ionicons name="chevron-forward" size={24} color={hasNext ? themeColors.content.primary : themeColors.content.disabled} />
         </TouchableOpacity>
       </View>
   );

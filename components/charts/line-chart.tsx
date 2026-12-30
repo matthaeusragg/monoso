@@ -1,7 +1,11 @@
-import colors from '@/constants/nativewindColors';
+import { className } from '@/constants/classNames';
 import { numberToFixedLocaleString } from '@/functions/handling';
-import { Text, useColorScheme, useWindowDimensions, View } from 'react-native';
+import { useAppTheme } from '@/hooks/use-app-theme';
+import { Text, useWindowDimensions, View } from 'react-native';
 import { LineChart } from 'react-native-gifted-charts';
+import Svg, { Line } from 'react-native-svg';
+
+const averageDash = [6, 4];
 
 interface CustomLineChartProps {
   chartData: {
@@ -9,150 +13,136 @@ interface CustomLineChartProps {
     y1: number;
     y2?: number;
   }[];
-  color1: string;
-  color2?: string;
   yAxisLabelSymbol?: string;
   onPointerActiveChange?: (active: boolean) => void;
 }
 
 export const CustomLineChart = ({
   chartData,
-  color1,
-  color2,
   yAxisLabelSymbol,
   onPointerActiveChange,
 }: CustomLineChartProps) => {
   const { width: screenWidth } = useWindowDimensions();
-  const colorSchemeKey = useColorScheme() === 'dark' ? 'dark' : 'light';
-  const chartWidth = Math.max(240, screenWidth - 96);
-  const hasSecondLine = chartData.some(point => point.y2 !== undefined);
-  const secondLineColor = color2 ?? '#DC2626';
+  const theme = useAppTheme();
+  const chartWidth = Math.max(220, screenWidth - 96);
+  const hasAverage = chartData.some(point => point.y2 !== undefined);
   const initialSpacing = 12;
   const endSpacing = 12;
   const yAxisLabelWidth = 48;
   const availableLineWidth = chartWidth - yAxisLabelWidth - initialSpacing - endSpacing;
   const chartSpacing = Math.max(28, availableLineWidth / Math.max(chartData.length - 1, 1));
-  const chartContainerHeight = 320;
-  const xAxisLabelAreaHeight = 14;
   const data = chartData.map((point, index) => ({
     value: point.y1,
     ...(chartData.length > 1 ? { x: index } : {}),
     label: point.x,
-    dataPointColor: color1,
-    focusedDataPointColor: color1,
+    dataPointColor: theme.content.accent,
   }));
-  const data2 = hasSecondLine
+  const data2 = hasAverage
     ? chartData.map((point, index) => ({
         value: point.y2 ?? 0,
         ...(chartData.length > 1 ? { x: index } : {}),
         label: point.x,
-        dataPointColor: secondLineColor,
-        focusedDataPointColor: secondLineColor,
+        dataPointColor: theme.average,
       }))
     : undefined;
 
   if (!chartData.length) return null;
 
+  const currencySuffix = yAxisLabelSymbol ? ` ${yAxisLabelSymbol}` : '';
   return (
-    <View style={{ width: '100%', height: chartContainerHeight }}>
-      <LineChart
-        data={data}
-        data2={data2}
-        width={chartWidth}
-        height={250}
-        areaChart1
-        color={color1}
-        color2={secondLineColor}
-        thickness={3}
-        thickness2={2}
-        startFillColor={color1}
-        endFillColor={color1}
-        startOpacity={0.35}
-        endOpacity={0.02}
-        startFillColor2={secondLineColor}
-        endFillColor2={secondLineColor}
-        startOpacity2={0}
-        endOpacity2={0}
-        curved={false}
-        initialSpacing={initialSpacing}
-        spacing={chartSpacing}
-        xScale={chartSpacing}
-        endSpacing={endSpacing}
-        scrollToEnd
-        hideDataPoints
-        xAxisLabelsHeight={xAxisLabelAreaHeight}
-        xAxisLabelTextStyle={{
-          width: 92,
-          color: colors[colorSchemeKey].content.secondary,
-          fontSize: 10,
-          textAlign: 'center',
-          transform: [{ rotate: '40deg' }],
-        }}
-        xAxisColor={colors[colorSchemeKey].content.tertiary}
-        yAxisColor={colors[colorSchemeKey].content.tertiary}
-        yAxisTextStyle={{ color: colors[colorSchemeKey].content.secondary, fontSize: 10 }}
-        yAxisLabelSuffix={yAxisLabelSymbol ? ` ${yAxisLabelSymbol}` : undefined}
-        yAxisLabelWidth={yAxisLabelWidth}
-        noOfSections={4}
-        rulesType="dash"
-        rulesColor={colors[colorSchemeKey].content.tertiary}
-        rulesThickness={1}
-        pointerConfig={{
-          activatePointersOnLongPress: true,
-          activatePointersDelay: 300,
-          persistPointer: false,
-          resetPointerIndexOnRelease: true,
-          pointerVanishDelay: 0,
-          pointerRadius: 4,
-          pointer1Color: color1,
-          pointer2Color: secondLineColor,
-          showPointerStrip: true,
-          pointerStripColor: colors[colorSchemeKey].content.accent,
-          pointerStripWidth: 1,
-          onResponderMove: () => onPointerActiveChange?.(true),
-          onResponderEnd: () => onPointerActiveChange?.(false),
-          onTouchEnd: () => onPointerActiveChange?.(false),
-          pointerComponent: (item: { value?: number; dataPointColor?: string }) => (
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                transform: [{ translateY: -4 }],
-              }}
-            >
-              <View
-                style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: 4,
-                  backgroundColor: item.dataPointColor ?? color1,
-                  borderWidth: 1,
-                  borderColor: colors[colorSchemeKey].surface.elevated,
-                }}
-              />
-              {item.value !== undefined && (
-                <Text
-                  numberOfLines={1}
-                  style={{
-                    marginLeft: 5,
-                    paddingHorizontal: 5,
-                    paddingVertical: 2,
-                    overflow: 'hidden',
-                    borderRadius: 5,
-                    backgroundColor: colors[colorSchemeKey].surface.elevated,
-                    color: item.dataPointColor ?? color1,
-                    fontSize: 11,
-                    fontWeight: '600',
-                  }}
-                >
-                  {numberToFixedLocaleString(item.value)}{yAxisLabelSymbol ? ` ${yAxisLabelSymbol}` : ''}
-                </Text>
-              )}
-            </View>
-          ),
-        }}
-        isAnimated={false}
-      />
+    <View className="w-full items-center">
+      <View className="w-full" style={{ height: 320 }}>
+        <LineChart
+          data={data}
+          data2={data2}
+          width={chartWidth}
+          height={250}
+          color={theme.content.accent}
+          color2={theme.average}
+          thickness={3}
+          thickness2={3}
+          strokeDashArray2={averageDash}
+          curved={false}
+          initialSpacing={initialSpacing}
+          spacing={chartSpacing}
+          xScale={chartSpacing}
+          endSpacing={endSpacing}
+          scrollToEnd
+          hideDataPoints
+          xAxisLabelsHeight={14}
+          xAxisLabelTextStyle={{
+            width: 92,
+            color: theme.content.secondary,
+            fontSize: 10,
+            textAlign: 'center',
+            transform: [{ rotate: '40deg' }],
+          }}
+          xAxisColor={theme.outline.control}
+          yAxisColor={theme.outline.control}
+          yAxisTextStyle={{ color: theme.content.secondary, fontSize: 10 }}
+          yAxisLabelSuffix={currencySuffix}
+          yAxisLabelWidth={yAxisLabelWidth}
+          noOfSections={4}
+          rulesType="dash"
+          rulesColor={theme.outline.default}
+          rulesThickness={1}
+          pointerConfig={{
+            activatePointersOnLongPress: true,
+            activatePointersDelay: 300,
+            persistPointer: false,
+            resetPointerIndexOnRelease: true,
+            pointerVanishDelay: 0,
+            radius: 5,
+            pointer1Color: theme.content.accent,
+            pointer2Color: theme.average,
+            pointerComponent: (point: { dataPointColor?: string }) => (
+              <View className="h-2.5 w-2.5 rounded-full border" style={{
+                backgroundColor: point.dataPointColor ?? theme.content.accent,
+                borderColor: theme.surface.elevated,
+              }} />
+            ),
+            showPointerStrip: true,
+            pointerStripColor: theme.outline.control,
+            pointerStripWidth: 1,
+            pointerLabelWidth: 152,
+            pointerLabelHeight: 60,
+            autoAdjustPointerLabelPosition: true,
+            onResponderMove: () => onPointerActiveChange?.(true),
+            onResponderEnd: () => onPointerActiveChange?.(false),
+            onTouchEnd: () => onPointerActiveChange?.(false),
+            pointerLabelComponent: (_items: unknown, _secondary: unknown, index: number) => {
+              const point = chartData[index];
+              if (!point) return null;
+              // A single label keeps both values readable when the pointers overlap.
+              return (
+                <View className={`rounded-lg border px-2 py-1 ${className.surface.raised} ${className.outline.control}`}>
+                  <Text className={className.text.footnote}>{point.x}</Text>
+                  <Text className={className.text.note}>Actual: {numberToFixedLocaleString(point.y1)}{currencySuffix}</Text>
+                  {point.y2 !== undefined && <Text className={className.text.note}>
+                    Average: {numberToFixedLocaleString(point.y2)}{currencySuffix}
+                  </Text>}
+                </View>
+              );
+            },
+          }}
+          isAnimated={false}
+        />
+      </View>
+      <View className="mt-2 flex-row justify-center gap-6">
+        <SeriesSample label="Actual" color={theme.content.accent} />
+        {hasAverage && <SeriesSample label="Average" color={theme.average} dash={averageDash} />}
+      </View>
     </View>
   );
 };
+
+function SeriesSample({ label, color, dash }: { label: string; color: string; dash?: number[] }) {
+  return (
+    <View className="flex-row items-center gap-2">
+      <Svg width={24} height={8}>
+        <Line x1={0} x2={24} y1={4} y2={4} stroke={color} strokeWidth={3} strokeDasharray={dash} />
+      </Svg>
+      <Text className={className.text.note}>{label}</Text>
+    </View>
+  );
+}

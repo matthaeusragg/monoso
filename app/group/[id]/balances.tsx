@@ -4,6 +4,7 @@ import { GroupMissing, GroupPage, useGroupEntry, useGroups } from '@/components/
 import { GroupRow, RowBalance, RowChevron, rowDetailText } from '@/components/groups/group-row';
 import { GroupLedgerFeedback } from '@/components/groups/ledger-feedback';
 import { financialName } from '@/components/groups/ledger-fields';
+import { useAppTheme } from '@/hooks/use-app-theme';
 import { className } from '@/constants/classNames';
 import { financialMembers } from '@/services/groups/cache';
 import { currencyBalanceKey, ledgerBalances, type Balances, type LedgerMember } from '@/services/groups/ledger';
@@ -11,13 +12,15 @@ import { moneyDisplay } from '@/services/groups/money';
 import { schedulePaymentSuggestions, type SuggestedPayment } from '@/services/groups/suggestions';
 import { useIsFocused, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
+import TouchableOpacity from '@/components/elements/themed-touchable-opacity';
 
 function BalanceSections({ id, balances, roster, leaving, focused, expanded, toggle }: {
   id: string; balances: Balances; roster: LedgerMember[]; leaving?: boolean; focused: boolean;
   expanded: ReadonlySet<string>; toggle: (key: string) => void;
 }) {
   const router = useRouter();
+  const theme = useAppTheme();
   const { selectPayment } = useGroups();
   const [snapshot] = useState(balances);
   const [payments, setPayments] = useState<SuggestedPayment[]>();
@@ -31,7 +34,7 @@ function BalanceSections({ id, balances, roster, leaving, focused, expanded, tog
 
   return <>
     {settled && <AccountText>Everyone is settled up</AccountText>}
-    {slow && !payments && <ActivityIndicator accessible accessibilityLabel="Calculating suggested payments" />}
+    {slow && !payments && <ActivityIndicator color={theme.content.accent} accessible accessibilityLabel="Calculating suggested payments" />}
     {!balances.size && membersFor().map(member => <GroupRow key={member.id}>
       <View className="flex-row items-center justify-between gap-2">
         <Text className={className.text.subheading}>{financialName(member)}</Text>

@@ -10,7 +10,8 @@ import type { GroupOperation, Invite } from '@/services/groups/model';
 import * as Clipboard from 'expo-clipboard';
 import { randomUUID } from 'expo-crypto';
 import { useEffect, useState } from 'react';
-import { Share, Text, TextInput, View } from 'react-native';
+import { Share, Text, View } from 'react-native';
+import TextInput from '@/components/elements/themed-text-input';
 
 const statusText: Record<Invite['status'], string> = {
   'pending-sync': 'Pending sync',
@@ -96,7 +97,7 @@ export default function GroupInvitationsScreen() {
     });
   }
 
-  return <GroupPage title="Invitations" subtitle={group.name} message={error || notice} floatingAction={
+  return <GroupPage title="Invitations" subtitle={group.name} error={error} message={notice} floatingAction={
     <FloatingActionButton label="Create invitation" disabled={disabled}
       onPress={() => void submit(() => groups.enqueue({ kind: 'issue', id: randomUUID(), groupId }))} />
   }>

@@ -27,7 +27,7 @@ export default function GroupExpenseScreen() {
     { label: 'Paid by', entries: financial.payers },
     { label: `Split · ${splitMethods[financial.split.method]}`, entries: owed },
   ];
-  return <GroupPage title="View expense" subtitle={group.name} message={action.error} onBack={back}>
+  return <GroupPage title="View expense" subtitle={group.name} error={action.error} onBack={back}>
     <GroupPanel title={expense.description}>
       <Text className={className.text.heading3}>{moneyDisplay(financial.total, financial.currency)}</Text>
       <Text className={className.text.note}>{groupDate(expense.occurredAt)}</Text>
