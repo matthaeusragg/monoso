@@ -3,6 +3,8 @@ import CustomTextInput from '@/components/elements/custom-text-input';
 import { confirmGroupChange, GroupMissing, GroupPage, useGroupAction, useGroupEntry } from '@/components/groups/group-page';
 import { className } from '@/constants/classNames';
 import { useAccount } from '@/context/account-context';
+import { ledgerBalances, memberNets } from '@/services/groups/ledger';
+import { moneyDisplay } from '@/services/groups/money';
 import { groupName, groupNameLimit, groupOwner, memberStatus } from '@/services/groups/model';
 import { randomUUID } from 'expo-crypto';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -35,6 +37,7 @@ export default function GroupMemberScreen() {
   const nameOnly = member.status === 'name-only';
   const disabled = busy || group.leaving;
   const accountUsername = member.accountUsername ?? (own ? user?.email.split('@')[0] : undefined);
+  const balances = memberNets(ledgerBalances(group.ledger), member.id);
 
   return <GroupPage title={currentName} subtitle={memberStatus(member, ownerId)} message={error} onBack={backToMembers}>
     <View>
@@ -59,9 +62,16 @@ export default function GroupMemberScreen() {
         'Transfer ownership', () => void submit(() => groups.enqueue({
           kind: 'transfer-owner', id: randomUUID(), groupId: id, memberId: member.id,
         })))} />}
-    {!own && (nameOnly || owner) && <AccountButton title="Remove member" variant="destructive" disabled={disabled}
+    {!!balances.length && <View>
+      {balances.map(({ currency, amount }) => <AccountText key={currency}>
+        {amount < 0n ? `Owes ${moneyDisplay(-amount, currency)}` : `Is owed ${moneyDisplay(amount, currency)}`}
+      </AccountText>)}
+      {nameOnly && <AccountText>Settle this member’s balance in every currency before removing them.</AccountText>}
+    </View>}
+    {!own && (owner || nameOnly) && !(nameOnly && balances.length) && <AccountButton title="Remove member" variant="destructive" disabled={disabled}
       onPress={() => confirmGroupChange(`Remove ${currentName}?`,
-        nameOnly ? 'The name-only entry and any pending claim will be removed.' : 'They will need a fresh invitation to return.',
+        nameOnly ? 'The name-only entry and any pending claim will be removed.'
+          : `They will need a fresh invitation to return.${balances.length ? ' Their open balances will stay under their name.' : ''}`,
         'Remove member', () => void submit(async () => {
           await groups.enqueue({ kind: 'remove-member', id: randomUUID(), groupId: id, memberId: member.id });
           backToMembers();

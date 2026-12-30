@@ -7,6 +7,7 @@ import 'react-native-reanimated';
 import { AnalyticsProvider } from '@/context/analytics-context';
 import { AccountProvider } from '@/context/account-context';
 import { CategoryProvider } from '@/context/category-context';
+import { CurrencySelectionProvider } from '@/context/currency-selection';
 import { SettingsProvider } from '@/context/settings-context';
 import { TransactionProvider } from '@/context/transaction-context';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -37,13 +38,20 @@ function RootLayout() {
           <SettingsProvider>
             <AnalyticsProvider>
       <ThemeProvider value={CustomTheme}>
+        <CurrencySelectionProvider>
         <Stack screenOptions={{ contentStyle: { backgroundColor: colors[isDarkMode ? 'dark' : 'light'].theme.background } }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="account" options={{ headerShown: false }} />
           <Stack.Screen name="group-create" options={{ headerShown: false }} />
           <Stack.Screen name="group-invite" options={{ headerShown: false }} />
+          <Stack.Screen name="currency-picker" options={{ headerShown: false }} />
           <Stack.Screen name="group/[id]/index" options={{ headerShown: false }} />
           <Stack.Screen name="group/[id]/activity" options={{ headerShown: false }} />
+          <Stack.Screen name="group/[id]/balances" options={{ headerShown: false }} />
+          <Stack.Screen name="group/[id]/expense" options={{ headerShown: false }} />
+          <Stack.Screen name="group/[id]/expense-edit" options={{ headerShown: false }} />
+          <Stack.Screen name="group/[id]/payment" options={{ headerShown: false }} />
+          <Stack.Screen name="group/[id]/payment-edit" options={{ headerShown: false }} />
           <Stack.Screen name="group/[id]/invitations" options={{ headerShown: false }} />
           <Stack.Screen name="group/[id]/members" options={{ headerShown: false }} />
           <Stack.Screen name="group/[id]/member/[memberId]" options={{ headerShown: false }} />
@@ -54,6 +62,7 @@ function RootLayout() {
           <Stack.Screen name="transactions" options={{ headerShown: false }} />
           <Stack.Screen name="transaction/[id]" options={{ headerShown: false }} />
         </Stack>
+        </CurrencySelectionProvider>
         <StatusBar style="auto" />
       </ThemeProvider>
       </AnalyticsProvider>

@@ -1,3 +1,5 @@
+import type { Ledger, LedgerEdit } from './ledger';
+
 export const groupNameLimit = 80;
 export const groupIdPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 export const inviteTokenPattern = /^([0-9a-f-]{36})\.([0-9a-f-]{36})\.([A-Za-z0-9_-]{43})$/;
@@ -11,7 +13,9 @@ export function groupName(value: unknown): string {
 }
 
 export type Person = { id: string; name: string };
-export type Member = Person & { status: 'active' | 'name-only'; reserved?: boolean; accountUsername?: string | null };
+export type Member = Person & {
+  status: 'active' | 'name-only'; reserved?: boolean; accountUsername?: string | null; departed?: boolean;
+};
 export type InviteStatus = 'available' | 'full' | 'expired' | 'revoked';
 export type InviteRequest = Person & { requestId: string };
 export type Invite = {
@@ -29,6 +33,8 @@ export type Change = {
   action: string;
   person?: Person;
   detail?: string;
+  recordId?: string;
+  occurredAt?: number;
 };
 
 export type Activity = {
@@ -49,6 +55,9 @@ export type Group = {
   invites: Invite[];
   history: string;
   activity: Activity[];
+  ledger?: Ledger;
+  defaultCurrency?: string;
+  formerMembers?: Person[];
 };
 
 export type JoinRequest = { groupId: string; groupName: string; inviteId: string; requestId?: string; name: string };
@@ -83,11 +92,13 @@ type GroupEdit =
   | { kind: 'leave' }
   | { kind: 'issue' }
   | { kind: 'replace' | 'revoke'; inviteId: string }
-  | { kind: 'approve' | 'decline' | 'withdraw'; inviteId: string; requestId?: string }
+  | { kind: 'approve' | 'decline'; inviteId: string; requestId?: string }
+  | { kind: 'withdraw'; inviteId: string; requestId?: string }
   | ({ kind: 'edit-invite'; inviteId: string } & (
     { expiresAt: number; maxJoins?: number | null } | { expiresAt?: number; maxJoins: number | null }
   ))
-  | { kind: 'join'; inviteId: string; selection: Selection };
+  | { kind: 'join'; inviteId: string; selection: Selection }
+  | LedgerEdit;
 
 export type GroupOperation = GroupEdit & { id: string; groupId: string };
 export type GroupSnapshot = { groups: Group[]; requests: JoinRequest[] };

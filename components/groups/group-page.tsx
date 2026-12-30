@@ -61,9 +61,9 @@ export function GroupNameField({ label, value, onChangeText, disabled = false }:
   </View>;
 }
 
-export function GroupPage({ title, subtitle, headingSize = 'heading2', headerActions, children, message, leading, onBack }: {
+export function GroupPage({ title, subtitle, headingSize = 'heading2', headerActions, children, message, leading, onBack, floatingAction }: {
   title: string; subtitle?: string; headingSize?: 'heading1' | 'heading2'; headerActions?: ReactNode;
-  children?: ReactNode; message?: string; leading?: ReactNode; onBack?: () => void;
+  children?: ReactNode; message?: string; leading?: ReactNode; onBack?: () => void; floatingAction?: ReactNode;
 }) {
   const groups = useGroups();
   const { watchGroups } = groups;
@@ -87,17 +87,22 @@ export function GroupPage({ title, subtitle, headingSize = 'heading2', headerAct
         <AccountText>Unsynced changes: {groups.queued ? 'Yes' : 'No'}</AccountText>
       </GroupPanel>
     </View>}
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: insets.bottom + 88 }}
-      refreshControl={groups.enabled ? <RefreshControl refreshing={groups.syncing} onRefresh={groups.refresh} /> : undefined}>
-      <View className="gap-3">
-        {!groups.enabled && <AccountText>Group access is available in configured iOS and Android builds.</AccountText>}
-        {groups.enabled && !groups.loaded && !groups.notice && <ActivityIndicator accessibilityLabel="Loading groups" />}
-        {!groups.offline && groups.queued && <AccountText>Pending sync</AccountText>}
-        {!!groups.notice && <Text accessibilityLiveRegion="polite" className={className.text.paragraph}>{groups.notice}</Text>}
-        {!!message && <Text accessibilityLiveRegion="polite" className={className.text.paragraph}>{message}</Text>}
-        {children}
-      </View>
-    </ScrollView>
+    <View className="flex-1">
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: insets.bottom + (floatingAction ? 136 : 88) }}
+        refreshControl={groups.enabled ? <RefreshControl refreshing={groups.syncing} onRefresh={groups.refresh} /> : undefined}>
+        <View className="gap-3">
+          {!groups.enabled && <AccountText>Group access is available in configured iOS and Android builds.</AccountText>}
+          {groups.enabled && !groups.loaded && !groups.notice && <ActivityIndicator accessibilityLabel="Loading groups" />}
+          {!groups.offline && groups.queued && <AccountText>Pending sync</AccountText>}
+          {!!groups.notice && <Text accessibilityLiveRegion="polite" className={className.text.paragraph}>{groups.notice}</Text>}
+          {!!message && <Text accessibilityLiveRegion="polite" className="text-sm text-light-content-secondary dark:text-dark-content-secondary">{message}</Text>}
+          {children}
+        </View>
+      </ScrollView>
+      {floatingAction && <View className="absolute right-3" style={{ bottom: insets.bottom + 16 }} pointerEvents="box-none">
+        {floatingAction}
+      </View>}
+    </View>
   </StandardScreen>;
 }
 

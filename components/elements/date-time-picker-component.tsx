@@ -18,11 +18,9 @@ const DateTimePickerComponent = ({timestamp, setTimestamp} : {timestamp : string
     const setDate = (date : Date | undefined) => {
     setShowDatePicker(false);
     if(!date) return;
-    setTimestamp(dayjs(timestamp)
-      .year(date.getFullYear())
-      .month(date.getMonth())
-      .date(date.getDate())
-      .toISOString())
+    const next = new Date(timestamp);
+    next.setFullYear(date.getFullYear(), date.getMonth(), date.getDate());
+    setTimestamp(next.toISOString());
   }
 
   const setTime = (time : Date | undefined) => {

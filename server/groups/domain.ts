@@ -1,13 +1,19 @@
 import { groupIdPattern, groupName, groupOwner, type Change, type Group, type GroupOperation, type InviteStatus, type JoinRequest, type Person, type Preview, type Selection } from '../../services/groups/model';
+import { applyLedger, emptyLedger, ledgerBalances, LedgerError, memberNets, readLedgerEdit, type Ledger } from '../../services/groups/ledger';
 
 export type Identity = { key: string; verified: boolean };
-type StoredMember = Person & { status: 'active' | 'name-only' | 'former'; identity?: string };
+type HistoricalIdentity = { identity: string; attribution?: string };
+type StoredMember = Person & {
+  status: 'active' | 'name-only' | 'former'; identity?: string; attribution?: string;
+  departed?: boolean; priorIdentities?: HistoricalIdentity[];
+};
 type StoredRequest = { person: Person; existing: boolean };
 type InviteUse = {
   id: string;
   status: 'awaiting-approval' | 'accepted' | 'revoked' | 'declined' | 'withdrawn' | 'canceled';
   recipient?: string;
   personId?: string;
+  existingSelection?: boolean;
   request?: StoredRequest;
 };
 type StoredInvite = {
@@ -31,6 +37,8 @@ export type GroupState = {
   ownerId?: string;
   members: StoredMember[];
   invites: StoredInvite[];
+  ledger?: Ledger;
+  defaultCurrency?: string;
 };
 export type SavedGroupState = Omit<GroupState, 'invites'> & { invites: (StoredInvite | LegacyInvite)[] };
 
@@ -117,7 +125,15 @@ export function readOperation(input: unknown): GroupOperation {
       return { ...keys, kind: op.kind, inviteId: id(op.inviteId), selection: selection.memberId !== undefined
         ? { memberId: id(selection.memberId) } : { newMember: person(selection.newMember) } };
     }
-    default: return badOperation();
+    default: {
+      try {
+        const edit = readLedgerEdit(op);
+        if (edit) return { ...keys, ...edit };
+      } catch (error) {
+        throw new GroupError(400, (error as Error).message);
+      }
+      return badOperation();
+    }
   }
 }
 
@@ -167,9 +183,13 @@ export function groupView(group: GroupState, member: Person, now: number, userna
   Omit<Group, 'history' | 'activity'> {
   return {
     id: group.id, name: group.name, requireApproval: group.requireApproval, me: member.id, ownerId: groupOwner(group),
+    ledger: group.ledger ?? emptyLedger,
+    defaultCurrency: group.defaultCurrency,
+    formerMembers: group.members.filter(m => m.status === 'former').map(label),
     members: group.members.flatMap(m => m.status === 'former' ? [] : [{
-      ...label(m), status: m.status, reserved: !!reserved(group, m.id),
-      accountUsername: m.identity?.startsWith('guest:') ? null : m.identity ? usernames.get(m.identity) : undefined,
+      ...label(m), status: m.status, reserved: !!reserved(group, m.id), departed: m.departed,
+      accountUsername: m.status !== 'active' ? undefined
+        : m.identity?.startsWith('guest:') ? null : m.identity ? usernames.get(m.identity) : undefined,
     }]),
     invites: group.invites.map(invite => ({
       id: invite.id, issuedBy: invite.issuedBy, expiresAt: invite.expiresAt, status: inviteStatus(invite, now),
@@ -222,10 +242,11 @@ function revoke(invite: StoredInvite, changes: Change[]) {
   changed(changes, 'Revoked invitation', undefined, inviteLabel(invite.id));
 }
 
-function depart(group: GroupState, member: StoredMember, changes: Change[], action: string) {
+function depart(group: GroupState, member: StoredMember, changes: Change[], action: string, retainOnRoster = false) {
   const wasOwner = groupOwner(group) === member.id;
-  member.status = 'former';
-  changed(changes, action, member);
+  member.status = retainOnRoster ? 'name-only' : 'former';
+  member.departed = retainOnRoster || member.departed;
+  changed(changes, action, member, retainOnRoster ? 'Kept on the roster with an open balance' : undefined);
   const successor = group.members.find(active);
   for (const invite of group.invites) {
     if (!invite.revoked && (!successor || invite.issuedBy === member.id)) revoke(invite, changes);
@@ -253,7 +274,7 @@ function selected(group: GroupState, selection: Selection): StoredRequest {
   return { person: label(member), existing: true };
 }
 
-function claim(group: GroupState, selection: StoredRequest, identity: string, changes: Change[]) {
+function claim(group: GroupState, selection: StoredRequest, identity: string, attribution: string, changes: Change[]) {
   let member = group.members.find(m => m.id === selection.person.id);
   if (selection.existing) {
     if (member?.status !== 'name-only') throw selectionTaken();
@@ -263,8 +284,13 @@ function claim(group: GroupState, selection: StoredRequest, identity: string, ch
     group.members.push(member);
     changed(changes, 'Added name-only member', member);
   }
+  if (member.identity?.startsWith('account:')) {
+    (member.priorIdentities ??= []).push({ identity: member.identity, attribution: member.attribution });
+  }
   member.status = 'active';
   member.identity = identity;
+  member.attribution = attribution;
+  delete member.departed;
   changed(changes, 'Claimed member', member);
   return member;
 }
@@ -278,7 +304,7 @@ export function mutate(previous: GroupState | null, identity: Identity, op: Grou
     changed(changes, 'Created the group', undefined, op.name);
     changed(changes, 'Joined as the first member', actor);
     return { actor, changes, state: { id: op.groupId, name: op.name, requireApproval: false, ownerId: actor.id,
-      members: [{ ...actor, status: 'active', identity: identity.key }], invites: [] } };
+      members: [{ ...actor, status: 'active', identity: identity.key, attribution: op.id }], invites: [] } };
   }
   if (!previous) throw op.kind === 'join' ? inviteUnavailable() : accessEnded();
   const group = structuredClone(previous);
@@ -292,7 +318,7 @@ export function mutate(previous: GroupState | null, identity: Identity, op: Grou
       throw inviteUnavailable();
     }
     const selection = selected(group, op.selection);
-    const use: InviteUse = { id: op.id, recipient: identity.key, personId: selection.person.id,
+    const use: InviteUse = { id: op.id, recipient: identity.key, personId: selection.person.id, existingSelection: selection.existing,
       status: group.requireApproval ? 'awaiting-approval' : 'accepted' };
     invite.uses.push(use);
     if (group.requireApproval) {
@@ -301,7 +327,7 @@ export function mutate(previous: GroupState | null, identity: Identity, op: Grou
       if (selection.existing) changed(changes, 'Reserved member for a claim', selection.person);
       return { state: group, actor: selection.person, changes };
     }
-    const joined = claim(group, selection, identity.key, changes);
+    const joined = claim(group, selection, identity.key, op.id, changes);
     changed(changes, 'Joined using invitation', joined, inviteLabel(invite.id));
     return { state: group, actor: label(joined), changes };
   }
@@ -355,6 +381,9 @@ export function mutate(previous: GroupState | null, identity: Identity, op: Grou
         if (member.id !== group.ownerId) throw new GroupError(403, 'Only the owner can remove active members.');
         depart(group, target, changes, 'Removed member');
       } else {
+        if (memberNets(ledgerBalances(group.ledger), target.id).length) {
+          throw new GroupError(409, 'Settle this member’s balance in every currency before removing them.', 'member-has-balance');
+        }
         const reservation = reserved(group, target.id);
         if (reservation) resolve(reservation, 'canceled', changes);
         target.status = 'former';
@@ -371,7 +400,9 @@ export function mutate(previous: GroupState | null, identity: Identity, op: Grou
       break;
     }
     case 'leave': {
-      const closed = depart(group, member, changes, 'Left the group');
+      const retain = group.members.some(entry => entry.id !== member.id && active(entry))
+        && memberNets(ledgerBalances(group.ledger), member.id).length > 0;
+      const closed = depart(group, member, changes, 'Left the group', retain);
       return { state: closed ? null : group, actor, changes };
     }
     case 'replace':
@@ -416,10 +447,23 @@ export function mutate(previous: GroupState | null, identity: Identity, op: Grou
       if (!use) throw requestResolved();
       if (op.kind === 'approve') {
         if (membership(group, use.recipient)) throw new GroupError(409, 'This person is already a member.');
-        claim(group, use.request, use.recipient, changes);
+        claim(group, use.request, use.recipient, op.id, changes);
       }
       resolve(use, op.kind === 'approve' ? 'accepted' : 'declined', changes);
       break;
+    }
+    default: {
+      try {
+        const result = applyLedger(group, op, member.id, now);
+        if (!result.changed.length) return null;
+        group.ledger = result.ledger;
+        group.defaultCurrency = result.defaultCurrency;
+        changes.push(...result.changed);
+      } catch (error) {
+        if (error instanceof LedgerError) throw new GroupError(error.status, error.message, error.code);
+        if (error instanceof Error) throw new GroupError(400, error.message);
+        throw error;
+      }
     }
   }
   return { state: group, actor, changes };
@@ -431,7 +475,7 @@ function newInvite(id: string, issuedBy: string, now: number, group: GroupState)
 }
 
 export function forgetIdentity(group: GroupState, key: string) {
-  const ids = new Set<string>();
+  const attributions = new Set<string>();
   const changes: Change[] = [];
   const member = membership(group, key);
   const request = pendingFor(group, key)?.use;
@@ -439,19 +483,28 @@ export function forgetIdentity(group: GroupState, key: string) {
   if (request) resolve(request, 'withdrawn', changes);
   const closed = member ? depart(group, member, changes, 'Left the group after account deletion') : false;
   for (const entry of group.members) {
+    entry.priorIdentities = entry.priorIdentities?.filter(prior => {
+      if (prior.identity !== key) return true;
+      attributions.add(`${entry.id}:${prior.attribution ?? ''}`);
+      return false;
+    });
     if (entry.identity !== key) continue;
-    ids.add(entry.id);
+    attributions.add(`${entry.id}:${entry.attribution ?? ''}`);
     entry.name = 'Deleted member';
     delete entry.identity;
+    const reservation = reserved(group, entry.id);
+    if (reservation) reservation.request.person.name = entry.name;
   }
   // The recipient record survives request resolution so proposals from former
   // requesters can also be anonymized when they delete their account.
   for (const use of group.invites.flatMap(invite => invite.uses)) {
     if (use.recipient !== key) continue;
     delete use.recipient;
-    if (use.personId) ids.add(use.personId);
+    // An existing name-only entry already has its own attribution. A claim
+    // may delete the applicant's name without redacting its former holder.
+    if (use.personId && use.existingSelection !== true) attributions.add(`${use.personId}:`);
     delete use.personId;
   }
-  return { state: closed ? null : group, ids, changes,
+  return { state: closed ? null : group, attributions, changes,
     actor: { id: member?.id ?? requestPerson?.id ?? group.id, name: 'Deleted member' } };
 }

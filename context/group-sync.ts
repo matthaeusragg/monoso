@@ -1,14 +1,15 @@
 import { randomUUID } from 'expo-crypto';
 import { useNetworkState } from 'expo-network';
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import { AccountApiError, AccountConnectionError, type createAccountApi } from '@/services/account/api';
-import { emptyGroups, unsynced, visibleGroups } from '@/services/groups/cache';
+import { emptyGroups, financialMembers, unsynced, visibleGroups, type QueuedGroupOperation } from '@/services/groups/cache';
 import { deviceGuest, groupScheme, groupSecrets, type GuestCredential } from '@/services/groups/credentials';
 import { inviteLink, inviteReference, readInviteLink } from '@/services/groups/links';
 import { groupStore } from '@/services/groups/local-store';
-import { type GroupOperation } from '@/services/groups/model';
+import { applyLedger, isLedgerEdit, readLedgerEdit } from '@/services/groups/ledger';
 import { exchangeGroups } from '@/services/groups/sync';
+import type { SuggestedPayment } from '@/services/groups/suggestions';
 
 const interval = 60_000;
 const emptyRead = () => null;
@@ -18,6 +19,7 @@ export const clearAccountGroups = (id: string) => groupStore(`account.${id}`).cl
 
 type Session = { id: string; token: string };
 type SyncIssue = { scope?: string; notice: string; unreachable?: boolean };
+type PaymentSelection = SuggestedPayment & { balanceKey: string };
 
 export function useGroupSync(api: ReturnType<typeof createAccountApi>, ready: boolean, enabled: boolean,
   session: Session | null, paused: boolean, onExpired: (token: string) => Promise<void>) {
@@ -33,6 +35,9 @@ export function useGroupSync(api: ReturnType<typeof createAccountApi>, ready: bo
   const pauseLock = useRef(false);
   const controls = useRef<((delay?: number) => void) | null>(null);
   const expires = useRef(onExpired);
+  const [paymentSelection, setPaymentSelection] = useState<{
+    id: string; scope?: string; groupId: string; value: PaymentSelection;
+  }>();
   useEffect(() => { expires.current = onExpired; }, [onExpired]);
 
   const scope = session ? `account.${session.id}` : guest ? `guest.${guest.id}` : undefined;
@@ -70,6 +75,11 @@ export function useGroupSync(api: ReturnType<typeof createAccountApi>, ready: bo
   }, [enabled]);
 
   const loaded = cache !== null;
+  const groups = useMemo(() => visibleGroups(cache ?? emptyGroups), [cache]);
+  if (paymentSelection && (paymentSelection.scope !== scope
+    || !groups.some(group => group.id === paymentSelection.groupId && !group.leaving))) {
+    setPaymentSelection(undefined);
+  }
   const queued = cache ? unsynced(cache) : false;
   const watch = visible > 0;
   useEffect(() => {
@@ -154,8 +164,19 @@ export function useGroupSync(api: ReturnType<typeof createAccountApi>, ready: bo
     return store;
   }
 
-  async function enqueue(operation: GroupOperation) {
-    await writable().update(current => ({ ...current, queue: [...current.queue, operation] }));
+  async function enqueue(operation: QueuedGroupOperation, replaceFeedback?: string) {
+    await writable().update(current => {
+      let next = operation;
+      if (isLedgerEdit(operation)) {
+        const group = visibleGroups(current).find(entry => entry.id === operation.groupId && !entry.leaving);
+        if (!group) throw new Error('You no longer have access to this group.');
+        const edit = readLedgerEdit(operation)!;
+        next = { ...operation, ...edit } as QueuedGroupOperation;
+        applyLedger({ ...group, members: financialMembers(group) }, { ...edit, id: operation.id }, group.me, 0, () => {});
+      }
+      return { ...current, queue: [...current.queue, next],
+        feedback: replaceFeedback ? current.feedback.filter(item => item.id !== replaceFeedback) : current.feedback };
+    });
     controls.current?.(200);
   }
 
@@ -218,12 +239,24 @@ export function useGroupSync(api: ReturnType<typeof createAccountApi>, ready: bo
     return unsynced(store.get() ?? emptyGroups);
   }
 
+  function selectPayment(groupId: string, value: PaymentSelection) {
+    const id = randomUUID();
+    // Keep financial details out of navigation parameters and deep links.
+    setPaymentSelection({ id, scope, groupId, value });
+    return id;
+  }
+
+  function getSelectedPayment(groupId?: string, selectionId?: string) {
+    if (paymentSelection && paymentSelection.scope === scope
+      && paymentSelection.groupId === groupId && paymentSelection.id === selectionId) return paymentSelection.value;
+  }
+
   return {
     enabled, scope, loaded, notice: currentIssue?.notice, offline: enabled && (disconnected || !!currentIssue?.unreachable),
     syncing, queued, nextAttemptAt: foreground && !disconnected && !paused && nextAttempt?.scope === scope
       ? nextAttempt?.at : undefined,
-    cache: cache ?? emptyGroups, groups: visibleGroups(cache ?? emptyGroups),
-    enqueue, saveInvite, removeInvite, getShareLink, dismissFeedback, watchGroups, refresh,
+    cache: cache ?? emptyGroups, groups,
+    enqueue, saveInvite, removeInvite, getShareLink, dismissFeedback, watchGroups, refresh, selectPayment, getSelectedPayment,
     pause, resume, hasPending,
   };
 }

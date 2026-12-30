@@ -1,6 +1,7 @@
 import { AccountApiError, type createAccountApi } from '../account/api';
 import { draftInput, historyCursors, reconcileGroups, type GroupFeedback, type SavedInvite } from './cache';
 import { groupSecrets } from './credentials';
+import { isLedgerEdit } from './ledger';
 import type { groupStore } from './local-store';
 import type { Preview } from './model';
 
@@ -18,28 +19,53 @@ export async function exchangeGroups(store: ReturnType<typeof groupStore>, api: 
   if (!initial || stopped()) return;
   const acknowledged = new Set<string>();
   const feedback: GroupFeedback[] = [];
+  const lostAccess = new Set<string>();
 
   for (const operation of initial.queue) {
     if (stopped()) return;
+    if (lostAccess.has(operation.groupId) && isLedgerEdit(operation)) continue;
     const saved = operation.kind === 'join' ? initial.links.find(link =>
       link.inviteId === operation.inviteId && link.groupId === operation.groupId) : undefined;
+    const { expenseDraft, ...submitted } = operation;
     try {
       let token: string | undefined;
       if (operation.kind === 'join') {
         token = saved ? await groupSecrets.read(store.scope, saved.id) ?? undefined : undefined;
         if (!token) throw new AccountApiError(409, 'This invitation is no longer saved on this device. Open it again.');
       }
-      const result = await api.groupChange(auth, operation, token);
+      const result = await api.groupChange(auth, submitted, token);
       if (result.status !== 'committed') throw new Error('Couldn’t confirm the group change.');
     } catch (error) {
       if (retryable(error)) throw error;
-      feedback.push({ id: operation.id, message: (error as Error).message, draft: draftInput(operation), linkId: saved?.id });
+      if (stopped()) return;
+      const code = error instanceof AccountApiError ? error.code : undefined;
+      const ledgerDraft = isLedgerEdit(submitted) ? { ...submitted, expenseDraft } : undefined;
+      const item = { id: operation.id, message: (error as Error).message, draft: draftInput(operation), linkId: saved?.id, code };
+      if (code === 'access-ended') {
+        lostAccess.add(operation.groupId);
+        const prefix = `${operation.groupId}.`;
+        const invalidShares = store.get()?.shareKeys.filter(id => id.startsWith(prefix)) ?? [];
+        await store.update(cache => ({
+          ...cache, groups: cache.groups.filter(group => group.id !== operation.groupId),
+          queue: cache.queue.filter(entry => entry.id !== operation.id && !(entry.groupId === operation.groupId && isLedgerEdit(entry))),
+          feedback: [...cache.feedback.filter(entry => entry.ledgerDraft?.groupId !== operation.groupId), item],
+          shareKeys: cache.shareKeys.filter(id => !id.startsWith(prefix)),
+        }));
+        await Promise.all(invalidShares.map(id => groupSecrets.remove(store.scope, id).catch(() => {})));
+      } else if (ledgerDraft) {
+        // Roll back a definitively rejected overlay while retaining its
+        // input, even if a later request or snapshot is temporarily unavailable.
+        await store.update(cache => ({ ...cache, queue: cache.queue.filter(entry => entry.id !== operation.id),
+          feedback: [...cache.feedback, { ...item, ledgerDraft }] }));
+      } else {
+        feedback.push(item);
+      }
     }
     acknowledged.add(operation.id);
   }
 
   if (stopped()) return;
-  const { shareTokens, ...snapshot } = await api.groups(auth, historyCursors(initial));
+  const { shareTokens, ...snapshot } = await api.groups(auth, historyCursors(store.get() ?? initial));
   if (!Array.isArray(snapshot.groups) || !Array.isArray(snapshot.requests) || !shareTokens) {
     throw new Error('Couldn’t confirm the group data.');
   }
@@ -91,7 +117,7 @@ export async function exchangeGroups(store: ReturnType<typeof groupStore>, api: 
     const savedShares = new Set(shareKeys);
     removedShares.push(...latest.shareKeys.filter(id => !savedShares.has(id)));
     const links: SavedInvite[] = next.links.map(link => previews.has(link.id) ? { ...link, preview: previews.get(link.id) } : link);
-    return { ...next, links, shareKeys, feedback: [...latest.feedback, ...feedback], lastSyncedAt: Date.now() };
+    return { ...next, links, shareKeys, feedback: [...next.feedback, ...feedback], lastSyncedAt: Date.now() };
   });
   await Promise.all(removedShares.map(id => groupSecrets.remove(store.scope, id).catch(() => {})));
   if (previewIssue) throw previewIssue;
