@@ -114,13 +114,13 @@
     {
       "id": "expo-closed-testing-ci",
       "title": "Publish Android builds to Google Play closed testing",
-      "status": "ready-for-review",
+      "status": "merged",
       "feature_branch": "tech/expo-closed-testing-ci",
       "target_branch": "develop",
       "spec": null,
       "created_at": "2027-01-01",
       "updated_at": "2027-01-01",
-      "summary": "Expo validated the workflow and built a signed 2.0.0 Android bundle with version code 7. All 145 tests, lint, and TypeScript passed. GitHub app installation, the Play submission key, and the first closed track rollout remain open."
+      "summary": "PR #20 merged into develop. Expo validated the workflow and built a signed 2.0.0 Android bundle with version code 7. All 145 tests, lint, and TypeScript passed. GitHub app installation, the Play submission key, and the first closed track rollout remain open."
     }
   ]
 }
