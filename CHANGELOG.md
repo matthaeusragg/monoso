@@ -101,3 +101,30 @@ Initial release
     - Additionally, the user receives an alert that and where the validation failed
 - The CSV import now parses the CSV string using papaparse, and thus, supports more delimiters (previously only ";")
 - The CSV import now validates all transactions to be imported, and alerts that and where the validation failed
+
+## Release 2.0.0 - 2027-01-01
+
+### Accounts and sync
+
+- Added optional email accounts with secure session restore, credential autofill, email verification before cloud access, and email codes for password reset and password changes. Guest mode remains available for local expense tracking.
+- Added one-time guest data import and automatic Neon sync for account transactions, categories, and settings. The Account screen shows sync status and retry timing and provides a **Sync now** action. Signing out gives users a chance to sync pending changes or explicitly discard them.
+- Added in-app account deletion and a web deletion request option. Updated the privacy policy to cover Neon, cloud storage, and account deletion.
+
+### Groups and shared expenses
+
+- Added a Groups tab where signed-in users and guests can create groups, share reusable invitations, manage members and join approvals, and transfer ownership. Group Activity records changes, and offline edits are queued for sync.
+- Added shared expenses with multiple payers, equal splits, unequal splits, and splits with adjustments. Groups support multiple currencies and track balances separately for each currency.
+- Added member balances, suggested repayments, and settlement records for payments made outside the app. Expense and payment changes appear in the group’s activity.
+
+### Design, navigation, and fixes
+
+- Redesigned navigation around Home, Analysis, and Groups, with transactions and categories accessible from Home. Standardized screen layouts, headers, lists, and editor controls, and improved back navigation and unsaved-change prompts.
+- Introduced brown and sage colors across light and dark modes and refreshed the whale logo, app icons, splash screen, and web favicon.
+- Replaced the Victory Native and Skia category line chart with Gifted Charts across native and web. Improved chart labels and period navigation, and added a message when there is too little data to chart.
+- Fixed category ordering and drag-and-drop rendering, improved date and time picker handling, and corrected CSV upload button sizing.
+
+### Under the hood
+
+- Upgraded to Expo SDK 58 and React Native 0.88, updated dependencies, and addressed several dependency audit findings. Added a separate development build variant with its own app ID and backend configuration.
+- Ordered local storage writes to preserve the latest edits and migrated Neon transactions and categories to separate storage while preserving existing sync revisions.
+- Expanded automated coverage for accounts, sync, group permissions and expense arithmetic, category ordering, build configuration, and themes. Added architecture and backend setup documentation, feature tracking, and contributor workflows.
