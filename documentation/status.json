@@ -103,13 +103,13 @@
     {
       "id": "app-logo",
       "title": "Monoso app logo",
-      "status": "ready-for-review",
+      "status": "merged",
       "feature_branch": "feature/app-logo",
       "target_branch": "develop",
       "spec": null,
       "created_at": "2027-01-01",
       "updated_at": "2027-01-01",
-      "summary": "Updated the iOS, Android, splash, web, and Play Store logo assets from the Cream Belly design with the wider fin gap, warmer back, and original linework. All 143 tests, lint, TypeScript, native prebuilds, and the Chromium favicon check passed."
+      "summary": "PR #19 merged into develop. The Cream Belly logo with the wider fin gap, warmer back, and original linework is in the iOS, Android, splash, web, and Play Store assets. All 143 tests, lint, TypeScript, native prebuilds, and the Chromium favicon check passed. Native device testing remains open."
     }
   ]
 }
