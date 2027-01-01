@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 
 import appJson from "../app.json";
@@ -7,6 +9,32 @@ const baseConfig = appJson.expo;
 const appConfig = jest.requireActual("../app.config") as (args: {
   config: typeof baseConfig;
 }) => typeof baseConfig;
+
+describe("app icon assets", () => {
+  const { adaptiveIcon } = baseConfig.android;
+
+  it("uses the sage tile color for the Android icon background fallback", () => {
+    expect(adaptiveIcon.backgroundColor).toBe(palette.dark.accent);
+  });
+
+  it.each([
+    [baseConfig.icon, 1024, 2],
+    [adaptiveIcon.backgroundImage, 1024, 2],
+    [adaptiveIcon.foregroundImage, 1024, 6],
+    [adaptiveIcon.monochromeImage, 1024, 6],
+    [baseConfig.web.favicon, 512, 6],
+    ["./assets/images/splash-icon.png", 1024, 6],
+    ["./assets/images/play-console/android-app-icon.png", 512, 6],
+  ])("ships %s as a square PNG with the expected color type", (file, size, colorType) => {
+    const png = readFileSync(resolve(__dirname, "..", file));
+
+    expect(png.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+    expect(png.toString("ascii", 12, 16)).toBe("IHDR");
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([size, size]);
+    // PNG color type 2 is RGB and type 6 is RGBA.
+    expect(png[25]).toBe(colorType);
+  });
+});
 
 describe("app variants", () => {
   const originalVariant = process.env.APP_VARIANT;

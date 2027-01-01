@@ -17,7 +17,7 @@
     "android": {
       "package": "com.matthaeusragg.monoso",
       "adaptiveIcon": {
-        "backgroundColor": "#292b39",
+        "backgroundColor": "#8CB687",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
