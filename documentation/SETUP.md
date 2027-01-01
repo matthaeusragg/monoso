@@ -158,3 +158,26 @@ If you change the Function URL, fully reload the app so Metro bundles the new va
 | Account deletion is unavailable | Check that `MONOSO_NEON_PROJECT_ID` and a project-scoped `MONOSO_NEON_API_KEY` are set in the Function deployment. |
 
 Run `npm test` and `npm run lint` for local checks. See the [architecture diagram](architecture.svg) for the application boundaries and data flow.
+
+## 6. Publish Android releases to Google Play closed testing
+
+The [Expo workflow](../.eas/workflows/android-closed-testing.yml) runs on pushes to `main`. It builds a signed Android App Bundle with the `production` build profile, then submits that bundle using the `closed-testing` profile. The production build profile supplies the monoso package and the production Neon Function URL. Expo increments Android's `versionCode` for each build. The version testers see comes from `expo.version` in `app.json`.
+
+### Before the first release
+
+1. In Expo's GitHub settings for monoso, install or link the Expo GitHub app, grant it access to `matthaeusragg/monoso`, and connect that repository to the project with the base directory set to `/`. [monoso GitHub settings](https://expo.dev/accounts/matthaeusragg/projects/monoso/github) · [Expo GitHub setup](https://docs.expo.dev/eas/workflows/automating-eas-cli/#configure-your-project)
+2. In Play Console, open **monoso → Test and release → Testing → Closed testing** and confirm the track your testers already use. The workflow targets the default Alpha track (`alpha`). If you use a custom track, set `submit.closed-testing.android.track` in `eas.json` to its exact Play API track ID before merging to `main`. [Play Console](https://play.google.com/console/) · [Play track IDs](https://developers.google.com/android-publisher/tracks) · [Submit profile](../eas.json)
+3. In Expo Credentials, select **Android → `com.matthaeusragg.monoso`** and confirm that the default build keystore’s certificate matches the **Upload key certificate** in Play Console's **App integrity** page. [monoso credentials](https://expo.dev/accounts/matthaeusragg/projects/monoso/credentials)
+4. In Google Cloud, enable the Google Play Developer API and create or reuse a service account. In Play Console, invite its email under **Users and permissions** and grant **View app information (read-only)** and **Release apps to testing tracks** for monoso. In Google Cloud, open that service account and select **Keys → Add key → Create new key → JSON**. Assign the downloaded key in Expo under **Google service account key for Expo Submit**. Keep the key outside the repo. [Google Play API setup](https://developers.google.com/android-publisher/getting_started) · [Play permissions](https://support.google.com/googleplay/android-developer/answer/9844686) · [Expo Submit credentials](https://docs.expo.dev/submit/android/#create-a-google-service-account-key-and-upload-it-to-expo-services)
+5. Compare the highest Android `versionCode` in Play Console's **App bundle explorer** with the value reported by Expo. If Play's value is higher or Expo has no value, use `npx eas-cli@latest build:version:set --platform android --profile production` and enter the highest code already uploaded to Play. The next build increments it. [Expo version management](https://docs.expo.dev/build-reference/app-versions/)
+
+   ```sh
+   npx eas-cli@latest build:version:get --platform android --profile production
+   ```
+
+6. Confirm Expo's production environment has `SENTRY_AUTH_TOKEN` for source map uploads. [Sentry with Expo Build](https://docs.expo.dev/guides/using-sentry/#usage-with-expo-build)
+7. For `2.0.0`, verify the production Neon database and `account` Function are ready. Publish the updated `docs/privacy_policy.html` to GitHub Pages before rolling out the app. If Pages deploys from `main`, merge the policy update separately before merging the workflow and app release. Check that the account deletion section opens without signing in, then add its URL to Play Console's **Data safety** form and update the disclosures for accounts and cloud sync. [Public account deletion page](https://matthaeusragg.github.io/monoso/privacy_policy.html#account-deletion) · [Backend upgrade steps](#upgrade-an-existing-neon-deployment) · [Account release requirements](feature/account-creation-sign-in.md) · [Google Play Data safety](https://support.google.com/googleplay/android-developer/answer/10787469)
+
+### Verify the first push to main
+
+Merge the release into `main` and open [monoso’s Expo Workflows](https://expo.dev/accounts/matthaeusragg/projects/monoso/workflows). Confirm both jobs succeed, then check Play Console's closed track for the new version and build code. With standard publishing, Google makes the release available to opted-in testers after any required review. If Managed publishing is enabled, use **Publishing overview → Publish changes** after approval. Verify the update from an opted-in tester's Play Store account. [Google Play publishing controls](https://support.google.com/googleplay/android-developer/answer/9859654)
