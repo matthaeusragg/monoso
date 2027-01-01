@@ -1,0 +1,26 @@
+name: Publish Android to closed testing
+
+on:
+  push:
+    branches: [main]
+
+# Keep builds and submissions in order so Play receives increasing version codes.
+concurrency:
+  group: android-closed-testing
+  queue: max
+
+jobs:
+  build_android:
+    name: Build signed Android bundle
+    type: build
+    params:
+      platform: android
+      profile: production
+
+  submit_android:
+    name: Submit to Google Play closed testing
+    type: submit
+    needs: [build_android]
+    params:
+      profile: closed-testing
+      build_id: ${{ needs.build_android.outputs.build_id }}

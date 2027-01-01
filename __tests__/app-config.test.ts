@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, jest } from "@jest/globals";
 
 import appJson from "../app.json";
 import palette from "../constants/themeColors.json";
+import easJson from "../eas.json";
 
 const baseConfig = appJson.expo;
 const appConfig = jest.requireActual("../app.config") as (args: {
@@ -101,5 +102,23 @@ describe("app variants", () => {
       expect(config.android.package).toBe("com.matthaeusragg.monoso");
       expect(config.ios.bundleIdentifier).toBe("com.matthaeusragg.monoso");
     }
+  });
+
+  it("targets the release build's Android package and a closed testing track", () => {
+    process.env.APP_VARIANT = easJson.build.production.env.APP_VARIANT;
+    const config = appConfig({ config: baseConfig });
+    const submission = easJson.submit["closed-testing"].android;
+
+    expect(submission.applicationId).toBe(config.android.package);
+    expect(submission.releaseStatus).toBe("completed");
+    expect(submission.track).toBeTruthy();
+    expect(["production", "beta", "internal", "qa"]).not.toContain(submission.track);
+  });
+});
+
+describe("Android release versioning", () => {
+  it("uses Expo's remote counter for every production build", () => {
+    expect(easJson.cli.appVersionSource).toBe("remote");
+    expect(easJson.build.production.autoIncrement).toBe(true);
   });
 });
