@@ -1,38 +1,46 @@
+import { useAppTheme } from '@/hooks/use-app-theme';
 import { useTransactions } from "@/context/transaction-context";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 
-import CustomHeader from "@/components/elements/custom-header";
+import StandardScreen from "@/components/screens/standard-screen";
 import TransactionEditor from "@/components/groups/transaction-editor";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { className } from "@/constants/classNames";
-import colors from "@/constants/nativewindColors";
 import { isDeepEqualTransaction, validateTransaction } from "@/functions/handling";
 import { useConfirmBackNavigation } from "@/hooks/use-confirm-back-navigation";
 import { Transaction } from "@/types/models";
-import React, { useState } from "react";
-import { Alert, Text, TouchableOpacity, useColorScheme, View } from "react-native";
+import React, { useState, type SetStateAction } from "react";
+import { Alert, Text } from "react-native";
+import TouchableOpacity from "@/components/elements/themed-touchable-opacity";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { HeaderIconButton } from '@/components/navigation/header-icon-button';
 
 export default function TransactionDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const insets = useSafeAreaInsets(); // used to manually add space for the tabbar for short screens
+  const insets = useSafeAreaInsets();
 
   const { updateTransactions, removeTransaction, getTransaction } = useTransactions();
 
-  const colorSchemeKey = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const themeColors = useAppTheme();
 
-  const [transaction, setTransaction] = useState(() =>
-    getTransaction(id)
-  );
+  const [draft, setDraft] = useState<{ base: Transaction; value: Transaction }>();
+  const saved = getTransaction(id);
+  const transaction = saved && (draft?.value ?? saved);
 
-  const hasChanges = !isDeepEqualTransaction(transaction, getTransaction(id));
+  const hasChanges = !!(transaction && draft);
 
   // intercept router.back()
-  useConfirmBackNavigation(hasChanges);
+  const { confirmBack, allowNextNavigation } = useConfirmBackNavigation(hasChanges, () => setDraft(undefined));
 
-  if (!transaction) return <Text>Transaction not found.</Text>;
+  if (!transaction) {
+    return (
+      <StandardScreen title="Transaction not found" leading={<HeaderIconButton label="Back" icon="arrow.left" onPress={() => router.back()} />}>
+        <Text>Transaction not found.</Text>
+      </StandardScreen>
+    );
+  }
 
   /**
    * open an alert modal and run removeTransaction(item.id) upon user confirmation
@@ -46,35 +54,43 @@ export default function TransactionDetailsScreen() {
         {text: "Cancel", style: "cancel"},
         {text: "Delete", style: "destructive", onPress: () => {
           removeTransaction(item.id);
-          setTransaction(undefined); // necessary so that after the delete alert, no "Discard changes?" alert appears
+          setDraft(undefined);
           router.back();
         }}
       ]
     )
   };
 
+  const setTransaction = (update: SetStateAction<Transaction>) => {
+    setDraft(current => {
+      const base = current?.base ?? transaction;
+      const value = typeof update === 'function' ? update(current?.value ?? base) : update;
+      return isDeepEqualTransaction(base, value) ? undefined : { base, value };
+    });
+  };
+
   return (
     <>
     <Stack.Screen options={{title: `${transaction.name}`}}/>
-    <KeyboardAwareScrollView className="flex-1 pt-6 px-4">
-      <CustomHeader name="Transaction Details">
+    <StandardScreen title="Transaction Details" leading={<HeaderIconButton label="Back" icon="arrow.left" onPress={() => confirmBack(() => router.back())} />} headerActions={
+      <>
         <TouchableOpacity
-          className={className.button.secondary}
+          className={className.button.destructive}
+          accessibilityRole="button" accessibilityLabel="Delete transaction"
           onPress={() => {
             handleRemoveTransaction(getTransaction(id) ?? transaction); // transaction would do as well, but I think it is slightly cleaner to show the old name before any edits on the delete alert
           }}
         >
-          <View className="px-3 py-2">
           <IconSymbol
-            name="delete"
+            name="trash"
             size={28}
-            color={ colors[colorSchemeKey].content.negative}
+            color={ themeColors.content.error}
           />
-          </View>
         </TouchableOpacity>
 
         <TouchableOpacity
-          className={ hasChanges ? className.button.primary : className.button.secondary}
+          className={hasChanges ? className.button.primary : className.button.secondary}
+          accessibilityRole="button" accessibilityLabel={hasChanges ? "Save transaction" : "Done"}
           onPress={() => {
             if (hasChanges && transaction) {
               // validate transaction before saving. If invalid, show an alert and exit the function early without saving the transaction
@@ -85,22 +101,24 @@ export default function TransactionDetailsScreen() {
               }
               // if transaction is valid, save it
               updateTransactions(transaction);
+              setDraft(undefined);
             }
+            allowNextNavigation();
             router.back();
           }}
         >
-          <View className="px-3 py-2">
           <IconSymbol
-            name="done"
+            name="checkmark"
             size={28}
-            color={ colors[colorSchemeKey].content.primary}
+            color={hasChanges ? themeColors.content.onAccent : themeColors.content.primary}
           />
-          </View>
         </TouchableOpacity>
-      </CustomHeader>
-
-      <TransactionEditor style={{paddingBottom: insets.bottom+25}} transaction={transaction} setTransaction={setTransaction}/>
-    </KeyboardAwareScrollView>
+      </>
+    }>
+      <KeyboardAwareScrollView className="flex-1">
+        <TransactionEditor style={{paddingBottom: insets.bottom+25}} transaction={transaction} setTransaction={setTransaction}/>
+      </KeyboardAwareScrollView>
+    </StandardScreen>
     </>
   );
 }

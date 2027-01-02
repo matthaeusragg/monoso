@@ -1,3 +1,4 @@
+import { describe, expect, test } from "@jest/globals";
 const csvString = 
 `03.02.2025;ONLINE BANKING VOM 03.02 UM 09:27 Recipient: Andreas Ragg, Marie-Sophie Ragg Payment reference: Semesterticket Recipient IBAN: AT981200026323199100 Recipient BIC: BKAUATWWXXX;03.02.2025;-75,00;EUR;03.02.2025 09:27:19:616
 03.02.2025;Payment recipient: A1 Telekom Austria Aktiengesellschaft Purpose of use: ------- A1 TELEKOM - YESSS. -------400001306018 Payment recipient IBAN: AT791200008353193909 Payment recipient BIC: BKAUATWWXXX Recipient ID: AT57ZZZ00000001044 Client reference: 130022984784 Mandate: 8000010366011, 09.01.2025;03.02.2025;-9,98;EUR;03.02.2025 02:11:02:563

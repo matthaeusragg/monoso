@@ -1,7 +1,6 @@
 import { className } from "@/constants/classNames";
-import colors from "@/constants/nativewindColors";
 import React, { PropsWithChildren } from "react";
-import { Modal, Pressable, Text, useColorScheme, View } from "react-native";
+import { Modal, Pressable, Text, View } from "react-native";
 import { twMerge } from "tailwind-merge";
 import CancelSubmitButtons from "../elements/cancel-submit-buttons";
 
@@ -21,8 +20,6 @@ export default function InputDialog({
   onCancel,
   ...props
 } : DialogProps) {
-  const isDark = useColorScheme() === "dark";
-
   return (
     <Modal visible={visible} transparent onRequestClose={onCancel} animationType="fade">
       <View className="flex-1 justify-center items-center px-4">
@@ -33,12 +30,7 @@ export default function InputDialog({
         />
         {/* Dialog */}
         <View
-          className="w-[85%] max-h-[90%] rounded-2xl p-6"
-          style={{
-            backgroundColor: isDark
-              ? colors.dark.surface.elevated
-              : colors.light.surface.elevated,
-          }}
+          className={`w-[85%] max-h-[90%] rounded-2xl p-6 ${className.surface.raised} shadow-lg ${className.surface.shadow}`}
         >
             {title && (<Text className={twMerge(className.text.heading3, "mb-4")}>
                 {title}

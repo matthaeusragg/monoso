@@ -1,8 +1,10 @@
-import colors from "@/constants/nativewindColors";
+import { useAppTheme, useThemeScheme } from "@/hooks/use-app-theme";
+import { className } from "@/constants/classNames";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import dayjs from 'dayjs';
 import React, { useState } from 'react';
-import { Text, TouchableOpacity, useColorScheme, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
+import TouchableOpacity from '@/components/elements/themed-touchable-opacity';
 import { IconSymbol } from "../ui/icon-symbol";
 
 
@@ -13,16 +15,15 @@ const DateTimePickerComponent = ({timestamp, setTimestamp} : {timestamp : string
     const [showDatePicker, setShowDatePicker] = useState(false);
     const [showTimePicker, setShowTimePicker] = useState(false);
     
-    const isDark = useColorScheme() === "dark";
+    const scheme = useThemeScheme();
+    const theme = useAppTheme();
 
     const setDate = (date : Date | undefined) => {
     setShowDatePicker(false);
     if(!date) return;
-    setTimestamp(dayjs(timestamp)
-      .year(date.getFullYear())
-      .month(date.getMonth())
-      .date(date.getDate())
-      .toISOString())
+    const next = new Date(timestamp);
+    next.setFullYear(date.getFullYear(), date.getMonth(), date.getDate());
+    setTimestamp(next.toISOString());
   }
 
   const setTime = (time : Date | undefined) => {
@@ -38,30 +39,30 @@ const DateTimePickerComponent = ({timestamp, setTimestamp} : {timestamp : string
   return (
 
     <View className="flex-row justify-between">
-        <TouchableOpacity className="flex-row p-2 my-3 rounded-xl items-center justify-center" 
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Edit date" className={`flex-row p-2 my-3 rounded-xl items-center justify-center ${className.surface.press}`}
             onPress={() => setShowDatePicker(true)}>
             <Text className="text-xl text-light-content-primary dark:text-dark-content-primary">
             {dayjs(timestamp).format('DD/MM/YYYY')}
             </Text>
             <View className="pl-2">
             <IconSymbol
-                name="edit"
+                name="pencil"
                 size={22}
-                color={isDark ? colors.dark.content.accent : colors.light.content.accent}
+                color={theme.content.accent}
               />
             </View>
         </TouchableOpacity>
 
-        <TouchableOpacity className="flex-row p-2 my-2 rounded-xl items-center justify-center"
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Edit time" className={`flex-row p-2 my-2 rounded-xl items-center justify-center ${className.surface.press}`}
             onPress={() => setShowTimePicker(true)}>
             <Text className="text-xl text-light-content-primary dark:text-dark-content-primary">
             {dayjs(timestamp).format('HH:mm')}
             </Text>
             <View className="pl-2">
             <IconSymbol
-                name="edit"
+                name="pencil"
                 size={22}
-                color={isDark ? colors.dark.content.accent : colors.light.content.accent}
+                color={theme.content.accent}
               />
             </View>
         </TouchableOpacity>
@@ -70,7 +71,9 @@ const DateTimePickerComponent = ({timestamp, setTimestamp} : {timestamp : string
             value={new Date(timestamp)}
             mode="date"
             display="default"
-            onChange={(_, date) => setDate(date)}
+            {...(Platform.OS === "ios" && { themeVariant: scheme, accentColor: theme.content.accent })}
+            onValueChange={(_, date) => setDate(date)}
+            onDismiss={() => setShowDatePicker(false)}
           />}
 
           {showTimePicker && 
@@ -78,7 +81,9 @@ const DateTimePickerComponent = ({timestamp, setTimestamp} : {timestamp : string
             value={new Date(timestamp)}
             mode="time"
             display="default"
-            onChange={(_, time) => setTime(time)}
+            {...(Platform.OS === "ios" && { themeVariant: scheme, accentColor: theme.content.accent })}
+            onValueChange={(_, time) => setTime(time)}
+            onDismiss={() => setShowTimePicker(false)}
           />}
     </View>
   );

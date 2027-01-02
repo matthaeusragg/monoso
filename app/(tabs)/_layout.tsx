@@ -1,18 +1,35 @@
 import { Tabs } from 'expo-router';
-import React from 'react';
+import { Label } from 'expo-router/react-navigation';
 
 import { HapticTab } from '@/components/navigation/haptic-tab';
 import { IconSymbol } from '@/components/ui/icon-symbol';
-import colors from '@/constants/nativewindColors';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useAppTheme } from '@/hooks/use-app-theme';
 
-const _layout = () => {
-  const colorScheme = useColorScheme();
+const Layout = () => {
+  const theme = useAppTheme();
 
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: colors[colorScheme ?? 'light'].content.accent,
+        tabBarActiveTintColor: theme.content.accent,
+        tabBarInactiveTintColor: theme.content.tertiary,
+        tabBarLabel: ({ color, focused, position, children }) => (
+          <Label
+            tintColor={color}
+            style={[
+              position === 'beside-icon'
+                ? { fontSize: 13, lineHeight: 24, marginStart: 5, marginEnd: 12 }
+                : { fontSize: 10 },
+              { fontWeight: focused ? '700' : '500' },
+            ]}
+          >
+            {children}
+          </Label>
+        ),
+        tabBarStyle: {
+          backgroundColor: theme.theme.card,
+          borderTopColor: theme.theme.border,
+        },
         headerShown: false,
         tabBarButton: HapticTab,
       }}>
@@ -20,32 +37,25 @@ const _layout = () => {
         name="index"
         options={{
           title: 'Home',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="house.fill" color={color} />,
+          tabBarIcon: ({ focused }) => <IconSymbol size={28} name="house.fill" color={focused ? theme.content.accent : theme.content.tertiary} />,
         }}
       />
       <Tabs.Screen
-        name="(analysis)"
+        name="analysis"
         options={{
-          title: 'Analyse',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="bar-chart.fill" color={color} />,
+          title: 'Analysis',
+          tabBarIcon: ({ focused }) => <IconSymbol size={28} name="chart.bar.fill" color={focused ? theme.content.accent : theme.content.tertiary} />,
         }}
       />
       <Tabs.Screen
-        name="(transactions)"
+        name="groups"
         options={{
-          title: 'Transactions',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="list.fill" color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="(categories)"
-        options={{
-          title: 'Customize',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="pie-chart.fill" color={color} />,
+          title: 'Groups',
+          tabBarIcon: ({ focused }) => <IconSymbol size={28} name="person.3.fill" color={focused ? theme.content.accent : theme.content.tertiary} />,
         }}
       />
     </Tabs>
   );
 }
 
-export default _layout;
+export default Layout;

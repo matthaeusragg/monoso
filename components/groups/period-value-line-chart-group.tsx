@@ -1,7 +1,5 @@
 import { className } from '@/constants/classNames';
-import colors from '@/constants/nativewindColors';
 import { getPeriodsIndexClosestTo } from '@/context/analytics-context';
-import { useColorScheme } from '@/hooks/use-color-scheme';
 import { AnalyticsPeriod } from '@/types/models';
 import React, { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
@@ -12,9 +10,8 @@ import StyledPicker from '../elements/styled-picker';
 interface PeriodValueLineChartGroupProps {
   data: AnalyticsPeriod[];
   periods: Date[];
-  lineColor?: string;
-  avgLineColor?: string;
   initialPeriodsToShow?: number;
+  onPointerActiveChange?: (active: boolean) => void;
 }
 
 /**
@@ -26,9 +23,8 @@ interface PeriodValueLineChartGroupProps {
 export const PeriodValueLineChartGroup: React.FC<PeriodValueLineChartGroupProps> = ({
   data,
   periods,
-  lineColor = useColorScheme() === 'dark'? '#60A5FA' : '#2563EB',
-  avgLineColor = useColorScheme() === 'dark'? '#F87171' : '#DC2626',
   initialPeriodsToShow = 6,
+  onPointerActiveChange,
 }) => {
   // Picker state
   const [pickerValue, setPickerValue] = useState<string>(`previous-${initialPeriodsToShow}`);
@@ -41,9 +37,8 @@ export const PeriodValueLineChartGroup: React.FC<PeriodValueLineChartGroupProps>
       options.push({ label: `previous ${i}`, value: `previous-${i}` });
     }
     return options;
-  }, [data.length]);
+  }, [currentIdx]);
 
-  // const spacing = Math.max(30,0.85*Dimensions.get('window').width/periodsToShow);
 
   const chartData = useMemo(() => {
     let slicedData: AnalyticsPeriod[] = [];
@@ -63,17 +58,27 @@ export const PeriodValueLineChartGroup: React.FC<PeriodValueLineChartGroupProps>
     }));
   }, [data, pickerValue, currentIdx]);
 
+  if (chartData.length <= 1) {
+    return (
+      <View className="p-4 mb-3 bg-light-surface-elevated dark:bg-dark-surface-elevated rounded-xl items-center justify-center">
+        <Text className="text-light-content-secondary dark:text-dark-content-secondary text-center">
+          More period data is needed to show a chart.
+        </Text>
+      </View>
+    );
+  }
+
   return (
     <View className="p-4 bg-light-surface-elevated dark:bg-dark-surface-elevated rounded-xl">
       {/* Number of periods Picker */}
       <View className="flex-row items-center mb-4 gap-x-2">
         <Text className={twMerge(className.text.paragraph, "text-lg")}>Show </Text>
-        <View className="rounded-xl min-w-[12em] border border-light-outline-default dark:border-dark-outline-default">
+        <View className="min-w-0 flex-1">
           {/* Use custom StyledPicker */}
           <StyledPicker
+            accessibilityLabel="Periods to show"
             selectedValue={pickerValue}
-            onValueChange={setPickerValue}
-            color={colors[useColorScheme() === 'dark' ? 'dark' : 'light'].content.secondary}
+            onValueChange={value => { if (typeof value === "string") setPickerValue(value); }}
           >
             {periodOptions.map(opt => (
               <StyledPicker.Item key={opt.value} label={opt.label} value={opt.value} />
@@ -83,44 +88,12 @@ export const PeriodValueLineChartGroup: React.FC<PeriodValueLineChartGroupProps>
         <Text className={twMerge(className.text.paragraph, "text-lg")}> periods</Text>
       </View>
 
-      {/* Chart */}
-      {/* <View 
-        // horizontal 
-        // showsHorizontalScrollIndicator={true}
-        onLayout={(event) => { // I use this to pass the ScrollView's width to the chart as a dynamic width to stretch to
-          const { width } = event.nativeEvent.layout;
-          setScrollViewWidth(width);
-        }}
-      > */}
       <View className="items-center pt-4">
-        {chartData.length > 0 ? (
-          <CustomLineChart 
+        <CustomLineChart
           chartData={chartData}
-          color1={lineColor}
-          color2={avgLineColor}
-          yAxisLabelSymbol='€'
-          />
-        ) : (
-          <Text className="text-light-content-primary dark:text-dark-content-primary py-8">No data to display</Text>
-        )}
-      </View>
-
-      {/* Legend */}
-      <View className="flex-row justify-center gap-6 mt-2">
-        <View className="flex-row items-center gap-2">
-          <View
-            className="w-4 h-4 rounded-full"
-            style={{ backgroundColor: lineColor }}
-          />
-          <Text className="text-xs text-light-content-secondary dark:text-dark-content-secondary">Actual Values</Text>
-        </View>
-        <View className="flex-row items-center gap-2">
-          <View
-            className="w-4 h-1"
-            style={{ backgroundColor: avgLineColor }}
-          />
-          <Text className="text-xs text-light-content-secondary dark:text-dark-content-secondary">Average</Text>
-        </View>
+          yAxisLabelSymbol="€"
+          onPointerActiveChange={onPointerActiveChange}
+        />
       </View>
     </View>
   );

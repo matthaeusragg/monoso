@@ -1,4 +1,5 @@
 // getIrregularTransactions.test.ts
+import { describe, expect, test } from "@jest/globals";
 import { irregularsTransactions } from "@/__mocks__/transactions";
 import { getIrregularTransactions } from "@/functions/analytics";
 

@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "features": [
+    {
+      "id": "account-creation-sign-in",
+      "title": "Account creation and email sign-in",
+      "status": "merged",
+      "feature_branch": "feature/account-creation-sign-in",
+      "target_branch": "develop",
+      "spec": "documentation/feature/account-creation-sign-in.md",
+      "created_at": "2026-12-04",
+      "updated_at": "2026-12-27",
+      "summary": "PR #12 merged into develop on 2026-12-26. The account flow includes the account stack anchor and a 30-second password-change code cooldown. Native delivery and full account-flow rollout checks remain open."
+    },
+    {
+      "id": "chart-rendering",
+      "title": "Migrate and improve line chart rendering",
+      "status": "merged",
+      "feature_branch": "codex/fix-ui-regressions",
+      "target_branch": "develop",
+      "spec": null,
+      "created_at": "2026-12-21",
+      "updated_at": "2026-12-21",
+      "summary": "The chart migration and follow-up rendering fixes were merged in PR #9."
+    },
+    {
+      "id": "tabs-route-structure",
+      "title": "Restructure analysis and groups navigation routes",
+      "status": "merged",
+      "feature_branch": "codex/fix-ui-regressions",
+      "target_branch": "develop",
+      "spec": null,
+      "created_at": "2026-12-21",
+      "updated_at": "2026-12-21",
+      "summary": "Merged in PR #9: organize the three tabs, move secondary routes into the root stack, use descriptive category routes and one transaction detail route, standardize fixed-header screens, add bottom scroll clearance, and round list endpoints consistently."
+    },
+    {
+      "id": "continuous-cloud-sync",
+      "title": "Continuous account data sync",
+      "status": "pr-open",
+      "feature_branch": "feature/account-creation-sign-in",
+      "target_branch": "develop",
+      "spec": null,
+      "created_at": "2026-12-26",
+      "updated_at": "2026-12-27",
+      "summary": "PR #13 is open against develop for automatic account sync and the Account screen's sync status, retry times, and Sync now action. All 71 tests and lint pass with the current lockfile."
+    },
+    {
+      "id": "group-management",
+      "title": "Groups and invitations",
+      "status": "pr-open",
+      "feature_branch": "feature/group-management",
+      "target_branch": "develop",
+      "spec": "documentation/feature/group-management.md",
+      "created_at": "2026-12-27",
+      "updated_at": "2026-12-29",
+      "summary": "PR #15 is open against develop for group management, reusable invitations, and ownership transfers. All 94 tests and lint passed."
+    },
+    {
+      "id": "normalize-neon-account-data",
+      "title": "Separate Neon category and transaction storage",
+      "status": "merged",
+      "feature_branch": "tech/normalize-neon-account-data",
+      "target_branch": "develop",
+      "spec": null,
+      "created_at": "2026-12-27",
+      "updated_at": "2026-12-27",
+      "summary": "PR #14 merged into develop on 2026-12-27 after the owner confirmed successful testing. The migration separates categories and transactions and preserves existing sync revisions."
+    },
+    {
+      "id": "group-expenses",
+      "title": "Group expenses, balances, and settlements",
+      "status": "merged",
+      "feature_branch": "feature/group-expenses",
+      "target_branch": "develop",
+      "spec": "documentation/feature/group-expenses.md",
+      "created_at": "2026-12-29",
+      "updated_at": "2026-12-30",
+      "summary": "PR #16 merged into develop. All 120 tests, lint, and the final allocation browser check passed. The two-device Neon rehearsal remains open."
+    },
+    {
+      "id": "brown-and-sage-theme",
+      "title": "Brown and sage color themes",
+      "status": "merged",
+      "feature_branch": "feature/brown-and-sage-theme",
+      "target_branch": "develop",
+      "spec": "documentation/feature/brown-and-sage-theme.md",
+      "created_at": "2026-12-30",
+      "updated_at": "2026-12-30",
+      "summary": "PR #18 merged into develop. Expo lint, TypeScript, and all 135 tests passed. Browser checks in both themes, fresh Expo prebuilds, and Android cold starts and live switching passed during review. Live iOS and authenticated account and group flows remain unverified."
+    },
+    {
+      "id": "splitwise-math-tests",
+      "title": "Splitwise arithmetic tests",
+      "status": "merged",
+      "feature_branch": "tech/splitwise-math-tests",
+      "target_branch": "develop",
+      "spec": null,
+      "created_at": "2026-12-30",
+      "updated_at": "2026-12-30",
+      "summary": "PR #17 merged into develop with four tests for rounding, netting exact shares, and large balances. All 124 tests and Expo lint passed. Repository-wide ESLint reported two existing React Hooks errors."
+    },
+    {
+      "id": "app-logo",
+      "title": "Monoso app logo",
+      "status": "merged",
+      "feature_branch": "feature/app-logo",
+      "target_branch": "develop",
+      "spec": null,
+      "created_at": "2027-01-01",
+      "updated_at": "2027-01-01",
+      "summary": "PR #19 merged into develop. The Cream Belly logo with the wider fin gap, warmer back, and original linework is in the iOS, Android, splash, web, and Play Store assets. All 143 tests, lint, TypeScript, native prebuilds, and the Chromium favicon check passed. Native device testing remains open."
+    },
+    {
+      "id": "expo-closed-testing-ci",
+      "title": "Publish Android builds to Google Play closed testing",
+      "status": "merged",
+      "feature_branch": "tech/expo-closed-testing-ci",
+      "target_branch": "develop",
+      "spec": null,
+      "created_at": "2027-01-01",
+      "updated_at": "2027-01-01",
+      "summary": "PR #20 merged into develop. Expo validated the workflow and built a signed 2.0.0 Android bundle with version code 7. All 145 tests, lint, and TypeScript passed. GitHub app installation, the Play submission key, and the first closed track rollout remain open."
+    }
+  ]
+}

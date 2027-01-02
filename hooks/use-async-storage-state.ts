@@ -1,10 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 
 export function useAsyncStorageState<T>(key: string, initialValue: T) {
   const [state, setState] = useState<T>(initialValue);
   const [isHydrated, setIsHydrated] = useState(false);
+  const writeQueue = useRef<Promise<void>>(Promise.resolve());
 
   // Load from AsyncStorage on mount
   useEffect(() => {
@@ -23,23 +24,22 @@ export function useAsyncStorageState<T>(key: string, initialValue: T) {
     })();
   }, [key]);
 
-  // Wrapped setter that also writes to storage
-  const setPersistedState = useCallback(
-    async (value: T | ((prev: T) => T)) => {
-      setState((prev) => {
-        const next = typeof value === "function" ? (value as any)(prev) : value;
-        if(!isHydrated) {
-         console.error(`State for ${key} not hydrated yet: Existing data potentially overwritten in AsyncStorage`);
-        }
-        AsyncStorage.setItem(key, JSON.stringify(next)).catch((e) =>
-          {throw new Error(`AsyncStorage write error for ${key}:`, e);}
-        );
+  // Keep storage writes out of React's state updater, which React may invoke more
+  // than once, and serialize them so a slower earlier write cannot win a race.
+  const setPersistedState = useCallback((value: T | ((prev: T) => T)) => {
+    setState(value);
+  }, []);
 
-        return next;
+  useEffect(() => {
+    if (!isHydrated) return;
+
+    const serialized = JSON.stringify(state);
+    writeQueue.current = writeQueue.current
+      .then(() => AsyncStorage.setItem(key, serialized))
+      .catch((error) => {
+        console.error(`AsyncStorage write error for ${key}:`, error);
       });
-    },
-    [key, isHydrated]
-  );
+  }, [isHydrated, key, state]);
 
   return [state, setPersistedState, isHydrated] as const;
 }

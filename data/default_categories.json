@@ -3,7 +3,7 @@
     {
       "id": "1",
       "name": "Rent",
-      "color": "#846A91",
+      "colorPreset": "plum",
       "keywords": [
         { "id": "1", "word": "Mietbeitrag" },
         { "id": "2", "word": "Miete" },
@@ -16,7 +16,7 @@
     {
       "id": "2",
       "name": "Transportation",
-      "color": "#6682A3",
+      "colorPreset": "denim",
       "keywords": [
         { "id": "1", "word": "OEBB" },
         { "id": "2", "word": "Wiener linien" },
@@ -47,7 +47,7 @@
     {
       "id": "3",
       "name": "Groceries",
-      "color": "#5D8A66",
+      "colorPreset": "forest",
       "keywords": [
         { "id": "1", "word": "Billa" },
         { "id": "2", "word": "Spar" },
@@ -78,7 +78,7 @@
     {
       "id": "4",
       "name": "Restaurants",
-      "color": "#B58B4C",
+      "colorPreset": "ochre",
       "keywords": [
         { "id": "1", "word": "golden harp" },
         { "id": "2", "word": "Gastro" },
@@ -122,7 +122,7 @@
     {
       "id": "5",
       "name": "Utilities",
-      "color": "#A1925E",
+      "colorPreset": "olive",
       "keywords": [
         { "id": "1", "word": "yesss" },
         { "id": "2", "word": "handy" },
@@ -147,7 +147,7 @@
     {
       "id": "6",
       "name": "Clothing",
-      "color": "#B36D4F",
+      "colorPreset": "terracotta",
       "keywords": [
         { "id": "1", "word": "Sportsdirect" },
         { "id": "2", "word": "Peek & Cloppenburg" },
@@ -171,7 +171,7 @@
     {
       "id": "7",
       "name": "Medical",
-      "color": "#A35D5D",
+      "colorPreset": "rose",
       "keywords": [
         { "id": "1", "word": "Apotheke" },
         { "id": "2", "word": "bipa" },
@@ -195,7 +195,7 @@
     {
       "id": "8",
       "name": "Insurance",
-      "color": "#708090",
+      "colorPreset": "muted-slate",
       "keywords": [
         { "id": "1", "word": "Gesundheitskasse" },
         { "id": "2", "word": "Versicherung" },
@@ -213,7 +213,7 @@
     {
       "id": "9",
       "name": "Household",
-      "color": "#4A7A7A",
+      "colorPreset": "deep-teal",
       "keywords": [
         { "id": "1", "word": "Mobelix" },
         { "id": "2", "word": "XXXLutz" },
@@ -235,7 +235,7 @@
     {
       "id": "10",
       "name": "Dancing",
-      "color": "#967FA3",
+      "colorPreset": "lavender",
       "keywords": [
         { "id": "1", "word": "Tanzschule" },
         { "id": "2", "word": "Dance" },
@@ -250,7 +250,7 @@
     {
       "id": "11",
       "name": "Sports",
-      "color": "#949E67",
+      "colorPreset": "sage",
       "keywords": [
         { "id": "1", "word": "USI Kurse" },
         { "id": "2", "word": "Tennis" },
@@ -275,7 +275,7 @@
     {
       "id": "12",
       "name": "Entertainment",
-      "color": "#A36D83",
+      "colorPreset": "raspberry",
       "keywords": [
         { "id": "1", "word": "concert" },
         { "id": "2", "word": "cinema" },
@@ -303,7 +303,7 @@
     {
       "id": "13",
       "name": "Salary",
-      "color": "#5B8A8A",
+      "colorPreset": "teal",
       "keywords": [
         { "id": "1", "word": "Gehalt" },
         { "id": "2", "word": "Salary" },
@@ -318,7 +318,7 @@
     {
       "id": "15",
       "name": "Cashflow",
-      "color": "#4A5D66",
+      "colorPreset": "charcoal",
       "keywords": [
         { "id": "1", "word": "ATM" },
         { "id": "2", "word": "BANKOMAT" },
@@ -335,7 +335,7 @@
     {
       "id": "16",
       "name": "Investment",
-      "color": "#628B96",
+      "colorPreset": "steel-blue",
       "keywords": [
         { "id": "1", "word": "Investment" },
         { "id": "2", "word": "asset" },
@@ -355,7 +355,7 @@
     {
       "id": "17",
       "name": "Education",
-      "color": "#8E9699",
+      "colorPreset": "slate-gray",
       "keywords": [
         { "id": "1", "word": "Uni" },
         { "id": "4", "word": "FH" },
@@ -375,7 +375,7 @@
     {
       "id": "18",
       "name": "Gifts",
-      "color": "#D1B894",
+      "colorPreset": "sand",
       "keywords": [
         { "id": "1", "word": "Blumen" },
         { "id": "2", "word": "Flowers" },
@@ -392,7 +392,7 @@
     {
       "id": "19",
       "name": "Donations",
-      "color": "#7BA89B",
+      "colorPreset": "mint",
       "keywords": [
         { "id": "1", "word": "Spende" },
         { "id": "2", "word": "Donation" },
@@ -409,7 +409,7 @@
     {
       "id": "20",
       "name": "Vacation",
-      "color": "#54667A",
+      "colorPreset": "storm-blue",
       "keywords": [
         { "id": "1", "word": "Hotel" },
         { "id": "2", "word": "Airbnb" },

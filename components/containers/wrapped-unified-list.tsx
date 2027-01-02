@@ -8,7 +8,7 @@ interface Header {
 }
 
 interface SectionListConfig<SectionT, ItemT> {
-  sections: ReadonlyArray<SectionT & { data: ReadonlyArray<ItemT> }>;
+  sections: readonly (SectionT & { data: readonly ItemT[] })[];
   renderItem: (info: {
     item: ItemT;
     index: number;
@@ -21,7 +21,7 @@ interface SectionListConfig<SectionT, ItemT> {
 }
 
 interface FlatListConfig<ItemT> {
-  data: ReadonlyArray<ItemT>;
+  data: readonly ItemT[];
   header?: React.ReactNode;
   renderItem: (info: {
     item: ItemT;
@@ -98,7 +98,7 @@ const WrappedUnifiedList: React.FC<WrappedUnifiedListProps> = ({
         });
         currentIndex++;
 
-        section.data.forEach((item, itemIdx) => {
+        section.data.forEach((item: unknown, itemIdx: number) => {
           const itemKey = sectionListConfig.keyExtractor 
             ? sectionListConfig.keyExtractor(item, itemIdx)
             : `section-${sectionIdx}-item-${itemIdx}`;

@@ -1,4 +1,5 @@
 // computeSpreadProportion.test.ts
+import { describe, expect, test } from "@jest/globals";
 import { baseSpreadTransaction } from "@/__mocks__/transactions";
 import { computeSpreadProportion } from "@/functions/analytics";
 

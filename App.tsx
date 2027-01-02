@@ -3,8 +3,11 @@ import { registerRootComponent } from 'expo';
 import Constants from 'expo-constants';
 import { ExpoRoot } from 'expo-router';
 import { useState } from 'react';
+import colors from './constants/nativewindColors';
+import { useThemeScheme } from './hooks/use-app-theme';
 import { ErrorBoundary } from 'react-error-boundary';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import FallbackComponent from './components/error-handling/fallback-component';
 
 Sentry.init({
@@ -38,8 +41,11 @@ ErrorUtils.setGlobalHandler((error, isFatal) => {
 export function App() {
   const ctx = require.context('./app');
   const [rootKey, setRootKey] = useState(0);
+  const scheme = useThemeScheme();
+
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors[scheme].surface.main }}>
+      <SafeAreaProvider>
       <ErrorBoundary 
       FallbackComponent={FallbackComponent}
       onReset={() => {
@@ -50,8 +56,9 @@ export function App() {
         Sentry.captureException(error, { extra: { stack: info.componentStack } });
       }}
       >
-          <ExpoRoot context={ctx} />
+          <ExpoRoot key={rootKey} context={ctx} />
       </ErrorBoundary>
+      </SafeAreaProvider>
     </GestureHandlerRootView>
   );
 }

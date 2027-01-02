@@ -1,14 +1,17 @@
-import { IconSymbol } from "@/components/ui/icon-symbol"; // adjust path if needed
-import colors from "@/constants/nativewindColors";
-import { useRef, useState } from "react";
-import { TextInput, TextInputProps, TouchableOpacity, useColorScheme, View } from "react-native";
+import { IconSymbol } from "@/components/ui/icon-symbol";
+import { useAppTheme } from "@/hooks/use-app-theme";
+import { className } from "@/constants/classNames";
+import { useRef, useState, type ComponentRef } from "react";
+import { TextInputProps, View } from "react-native";
+import TextInput from "@/components/elements/themed-text-input";
+import TouchableOpacity from "@/components/elements/themed-touchable-opacity";
 
-interface CustomTextInputProps extends TextInputProps {}
+type CustomTextInputProps = TextInputProps & { onConfirm?: () => Promise<boolean> };
 
-export default function CustomTextInput({ value, onChangeText, ...props }: CustomTextInputProps) {
-  const isDark = useColorScheme() === "dark";
+export default function CustomTextInput({ value, onChangeText, onConfirm, editable = true, ...props }: CustomTextInputProps) {
+  const theme = useAppTheme();
   const [isEditing, setIsEditing] = useState(false);
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   const hasValue = !!value;
 
@@ -22,10 +25,15 @@ export default function CustomTextInput({ value, onChangeText, ...props }: Custo
     inputRef.current?.blur();
   };
 
+  const confirmEdit = async () => {
+    if (!onConfirm || await onConfirm()) exitEditMode();
+  };
+
   return (
     <View className="flex-row items-center">
       <TouchableOpacity
         activeOpacity={1}
+        disabled={!editable}
         onPress={enterEditMode}
         className="flex-1"
       >
@@ -33,51 +41,32 @@ export default function CustomTextInput({ value, onChangeText, ...props }: Custo
           ref={inputRef}
           value={value}
           onChangeText={onChangeText}
-          onSubmitEditing={exitEditMode}
-          onBlur={exitEditMode}
+          onSubmitEditing={() => void confirmEdit()}
+          onBlur={onConfirm ? undefined : exitEditMode}
           returnKeyType="done"
-          editable={isEditing}
+          editable={editable && isEditing}
           {...props}
+          disabledTone={!editable}
           className={`
             p-3 rounded-xl mb-3 mt-1 
             text-light-content-primary dark:text-dark-content-primary
-            ${(isEditing || !hasValue) ? "border border-light-content-primary dark:border-dark-content-primary" : "border-0"}
+            ${isEditing || !hasValue ? `border ${className.outline.control} ${className.surface.inset} focus:border-light-outline-focus dark:focus:border-dark-outline-focus` : "border-0"}
           `}
-          placeholderTextColor={
-            isDark
-              ? colors.dark.content.tertiary
-              : colors.light.content.tertiary
-          }
+
         />
       </TouchableOpacity>
 
       {/* ICON AREA */}
-      {hasValue && (
+      {(hasValue || (isEditing && !!onConfirm)) && (
         <TouchableOpacity
-          onPress={isEditing ? exitEditMode : enterEditMode}
-          className="ml-2"
+          accessibilityRole="button"
+          accessibilityLabel={isEditing ? 'Confirm edit' : 'Edit text'}
+          disabled={!editable}
+          onPress={isEditing ? () => void confirmEdit() : enterEditMode}
+          className="ml-2 min-h-11 min-w-11 items-center justify-center"
         >
-          {isEditing ? (
-            <IconSymbol
-              size={22}
-              name="done"
-              color={
-                isDark
-                  ? colors.dark.content.accent
-                  : colors.light.content.accent
-              }
-            />
-          ) : (
-            <IconSymbol
-              size={22}
-              name="edit"
-              color={
-                isDark
-                  ? colors.dark.content.accent
-                  : colors.light.content.accent
-              }
-            />
-          )}
+          <IconSymbol size={22} name={isEditing ? "checkmark" : "pencil"}
+            color={editable ? theme.content.accent : theme.content.disabled} />
         </TouchableOpacity>
       )}
     </View>

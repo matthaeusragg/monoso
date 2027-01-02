@@ -1,32 +1,27 @@
 import { className } from '@/constants/classNames';
-import colors from '@/constants/nativewindColors';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useAppTheme, useThemeScheme } from '@/hooks/use-app-theme';
 import React from 'react';
 import { Switch, Text, View } from 'react-native';
 
-const SwitchAndDescription = ({value, setValue, description} : {value: boolean, setValue: React.Dispatch<React.SetStateAction<boolean>>, description: string}) => {
-  const colorScheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+export default function SwitchAndDescription({ value, setValue, description }: {
+  value: boolean;
+  setValue: React.Dispatch<React.SetStateAction<boolean>>;
+  description: string;
+}) {
+  const scheme = useThemeScheme();
+  const theme = useAppTheme();
   return (
-    <View className="flex-row justify-between items-center pb-3">
-            <View className="flex-1">
-            <Text className={className.text.subheading}>
-              {description}
-            </Text>
-            </View>
-            <Switch
-              trackColor={{
-                true: colors[colorScheme].content.softAccent,
-                false: colors[colorScheme].content.medium,
-              }}
-              thumbColor={value 
-                ? colors[colorScheme].content.accent
-                : colors[colorScheme].content.light
-              }
-              value={value} 
-              onValueChange={(v) => setValue(v)}
-            />
-          </View>
+    <View className="flex-row items-center justify-between pb-3">
+      <Text className={`flex-1 ${className.text.subheading}`}>{description}</Text>
+      <Switch
+        accessibilityLabel={description}
+        accessibilityState={{ checked: value }}
+        trackColor={{ true: theme.content.accent, false: theme.outline.control }}
+        ios_backgroundColor={theme.outline.control}
+        thumbColor={value ? theme.content.onAccent : theme.surface[scheme === 'dark' ? 'main' : 'elevated']}
+        value={value}
+        onValueChange={setValue}
+      />
+    </View>
   );
-};
-
-export default SwitchAndDescription;
+}

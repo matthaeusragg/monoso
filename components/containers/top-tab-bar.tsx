@@ -1,6 +1,7 @@
 import { className } from '@/constants/classNames';
 import React from 'react';
-import { Text, TouchableOpacity, View, ViewProps } from 'react-native';
+import { Text, View, ViewProps } from 'react-native';
+import TouchableOpacity from '@/components/elements/themed-touchable-opacity';
 import { twMerge } from 'tailwind-merge';
 
 interface Tab<T extends string> {
@@ -31,7 +32,10 @@ const TopTabBar = <T extends string>({tabs, selected, setSelected, ...props} : T
         {tabs.map((tab) =>
           <TouchableOpacity
               key={tab.id}
-              className={twMerge("flex-1 items-center justify-center py-1 mb-4", tab.id === selected ? "border-b-4 border-light-content-accent dark:border-dark-content-accent" : "border-b border-light-outline-default dark:border-dark-outline-default")}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: tab.id === selected }}
+              aria-selected={tab.id === selected}
+              className={twMerge("flex-1 items-center justify-center py-1 mb-4", className.surface.press, tab.id === selected ? "border-b-4 border-light-content-accent dark:border-dark-content-accent" : "border-b border-light-outline-default dark:border-dark-outline-default")}
               onPress={() => setSelected(tab.id)}        
             >
             <Text className={twMerge(className.text.strong2, tab.id === selected ? "" : "font-normal")}>{tab.title}</Text>

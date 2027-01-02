@@ -1,3 +1,30 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  html, body {
+    background-color: var(--app-canvas);
+    color: var(--app-ink);
+    scrollbar-color: var(--app-outline) var(--app-canvas);
+    color-scheme: light;
+  }
+
+  :root.dark, :root.dark body {
+    color-scheme: dark;
+  }
+
+  input, textarea, select {
+    caret-color: var(--app-accent);
+  }
+
+  ::selection {
+    background-color: var(--app-selected);
+    color: var(--app-ink);
+  }
+
+  :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--app-accent);
+    outline-offset: 2px;
+  }
+}

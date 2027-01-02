@@ -1,6 +1,6 @@
 import { Category } from "@/types/models";
 import { createContext, useContext } from "react";
-import { useAsyncStorageState } from "../hooks/use-async-storage-state";
+import { useExpenseData } from "./account-context";
 
 
 type CategoryContextType = {
@@ -13,13 +13,10 @@ type CategoryContextType = {
 
 const CategoryContext = createContext<CategoryContextType | null>(null);
 
-import default_categories from '@/data/default_categories.json';
-const DEFAULT_CATEGORIES = default_categories.categories;
-const categoriesKey = "categories";
 
 export function CategoryProvider({ children } : {children : React.ReactNode}) {
   const [categories, setCategories, categoriesHydrated] =
-    useAsyncStorageState<Category[]>(categoriesKey, DEFAULT_CATEGORIES);
+    useExpenseData("categories");
 
   const addCategory = (category : Category) => {
     setCategories(prev => [...prev, category ]);
